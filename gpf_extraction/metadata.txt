@@ -22,8 +22,9 @@ qgisMinimumVersion=3.16
 qgisMaximumVersion=4.99
 
 # versioning
-version=3.9.0
+version=3.9.1
 changelog=
+    3.9.1 extent modes folded: only the chosen mode is shown; empty rectangle fields instead of ±1.8e308
     3.9.0 tables grouped by theme for BD TOPO products (Administratif, Bâti, Transport...), a theme's checkbox ticks all its tables; classification shared with the web page, unknown tables go into "Autres"
     3.8.0 value filter conditions combined with AND or OR, in groups each with its own combination; QGIS expression tab (typed or built with QGIS's expression builder) translated into SQL, with clear refusal of what the service cannot run
     3.7.0 columns and value filter per table (attribute, operator, value, combined with AND to the spatial filter); extent from QGIS's extent widget (map, layer, draw, typed); extent follows the QGIS selection; extent actually sent shown on the map; projections listed with their name, project projection offered; error hints by HTTP status; end of job signalled (message bar, taskbar); one-line summary above OK; new Processing algorithm "Extraire depuis la Geoplateforme".

@@ -117,7 +117,7 @@ Unreleased
 - Authentication: a Bearer token pasted by hand (kept in memory, or in `sessionStorage` on request, never `localStorage`; sent only to `data.geopf.fr`). Verified against the real services: CORS is open on the extraction API, geocoding, WFS, WMTS and downloads, but the public `gpf-swagger` OAuth2 client refuses a redirect to another origin (HTTP 400) and has the device flow disabled — so automatic login needs a dedicated client registered on the Géoplateforme side. The Authorization Code + PKCE code is already in place, inactive until `OIDC.clientId` is set in `web/js/config.js` (the PKCE challenge is checked against the RFC 7636 test vector)
 - 27 unit tests (`node --test web/tests/`) run in CI before each deployment (`.github/workflows/web-pages.yml`), which publishes only the site files
 
-## Unreleased
+## 3.9.1 - 2026-12-10 [EXPERIMENTAL] (web unchanged, still 0.9.0)
 
 - Extent modes folded (plugin): only the content of the chosen mode (rectangle, administrative extent, project layer) is shown; the other two shrink to their checkbox
 - Fix: the rectangle fields showed ±1.8e308 (QGIS's "null" rectangle) until a rectangle was chosen; they are now empty
