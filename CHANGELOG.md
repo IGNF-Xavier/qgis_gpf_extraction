@@ -117,6 +117,11 @@ Unreleased
 - Authentication: a Bearer token pasted by hand (kept in memory, or in `sessionStorage` on request, never `localStorage`; sent only to `data.geopf.fr`). Verified against the real services: CORS is open on the extraction API, geocoding, WFS, WMTS and downloads, but the public `gpf-swagger` OAuth2 client refuses a redirect to another origin (HTTP 400) and has the device flow disabled — so automatic login needs a dedicated client registered on the Géoplateforme side. The Authorization Code + PKCE code is already in place, inactive until `OIDC.clientId` is set in `web/js/config.js` (the PKCE challenge is checked against the RFC 7636 test vector)
 - 27 unit tests (`node --test web/tests/`) run in CI before each deployment (`.github/workflows/web-pages.yml`), which publishes only the site files
 
+## Unreleased
+
+- Extent modes folded (plugin): only the content of the chosen mode (rectangle, administrative extent, project layer) is shown; the other two shrink to their checkbox
+- Fix: the rectangle fields showed ±1.8e308 (QGIS's "null" rectangle) until a rectangle was chosen; they are now empty
+
 ## 3.9.0 - 2026-12-10 [EXPERIMENTAL] (web 0.9.0)
 
 - **Tables grouped by theme (plugin and web).** For BD TOPO® products (complete or differential), the tables are listed under the themes of IGN's BD TOPO® documentation: Administratif, Adresses, Bâti, Hydrographie, Lieux nommés, Occupation du sol, Services et activités, Transport, Zones réglementées. A theme's checkbox ticks or unticks all its tables and shows how many are ticked ("Transport (3/14)"). The service gives no theme for a table, so the grouping comes from one file shared by the plugin and the web page (`gpf_extraction/resources/table_themes.json`); a table that file does not know (a new table of the product) goes into "Autres", so it is never lost. Other products keep a flat list. Plugin: themes folded, a search unfolds the themes that still have matching tables

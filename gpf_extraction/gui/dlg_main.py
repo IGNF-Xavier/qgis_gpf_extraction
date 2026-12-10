@@ -85,6 +85,14 @@ from gpf_extraction.toolbelt import PlgLogger, PlgOptionsManager
 _BDTOPO_HINTS = ("bdtopo", "bd topo", "bd_topo")
 
 
+
+def _mode_panel():
+    """Panneau du contenu d'un mode d'emprise, légèrement en retrait sous sa case : (panneau, layout)."""
+    panel = QWidget()
+    body = QVBoxLayout(panel)
+    body.setContentsMargins(20, 0, 0, 0)
+    return panel, body
+
 class GpfExtractionDialog(QDialog):
     def __init__(
         self,
@@ -218,17 +226,24 @@ class GpfExtractionDialog(QDialog):
         bbox_layout.addWidget(self.chk_bbox)
         self.extent_widget = None
         self.btn_draw_rectangle = None
+        self.pnl_bbox = None  # repli : le bouton « Dessiner l'emprise » reste sur la ligne du mode
         if QgsExtentWidget is not None and self.canvas:
             extent_layout.addLayout(bbox_layout)
             # Composant natif de QGIS : boutons « Emprise du canevas », « Calculer depuis une couche »,
             # « Dessiner sur le canevas » et saisie des coordonnées, déjà connus des utilisateurs (mêmes
             # que dans les traitements). Sortie en EPSG:4326, CRS de travail du plugin.
             self.extent_widget = QgsExtentWidget(self, QgsExtentWidget.ExpandedStyle)
+            # Sans valeur nulle autorisée, le composant affiche ±1,8e308 (rectangle « nul ») tant
+            # qu'aucun rectangle n'est choisi : champs vides à la place.
+            self.extent_widget.setNullValueAllowed(True, self.tr("Aucun rectangle"))
             self.extent_widget.setMapCanvas(self.canvas)
             self.extent_widget.setOutputCrs(QgsCoordinateReferenceSystem(DEFAULT_WORKING_CRS))
+            self.extent_widget.clear()
             self.extent_widget.extentChanged.connect(self._on_widget_extent_changed)
             self.extent_widget.toggleDialogVisibility.connect(self._toggle_visibility_for_drawing)
-            extent_layout.addWidget(self.extent_widget)
+            self.pnl_bbox, bbox_body = _mode_panel()
+            bbox_body.addWidget(self.extent_widget)
+            extent_layout.addWidget(self.pnl_bbox)
         else:
             self.btn_draw_rectangle = QPushButton(self.tr("Dessiner l'emprise"))
             self.btn_draw_rectangle.clicked.connect(self._start_draw_rectangle)
@@ -238,6 +253,9 @@ class GpfExtractionDialog(QDialog):
         self.chk_admin = QCheckBox(self.tr("Emprise administrative (commune, ou préréglage)"))
         self._extent_mode_group.addButton(self.chk_admin)
         extent_layout.addWidget(self.chk_admin)
+        # Contenu de chaque mode dans un panneau : seul celui du mode choisi est déplié.
+        self.pnl_admin, admin_body = _mode_panel()
+        extent_layout.addWidget(self.pnl_admin)
 
         self.txt_admin_search = QLineEdit()
         self.txt_admin_search.setPlaceholderText(
@@ -247,23 +265,25 @@ class GpfExtractionDialog(QDialog):
         self.txt_admin_search.textChanged.connect(
             lambda: self._admin_search_timer.start()
         )
-        extent_layout.addWidget(self.txt_admin_search)
+        admin_body.addWidget(self.txt_admin_search)
 
         self.list_admin_results = QListWidget()
         self.list_admin_results.setEnabled(False)
         self.list_admin_results.setMaximumHeight(90)
         self.list_admin_results.itemSelectionChanged.connect(self._on_admin_selected)
-        extent_layout.addWidget(self.list_admin_results)
+        admin_body.addWidget(self.list_admin_results)
 
         self.chk_layer = QCheckBox(self.tr("Couche de polygones du projet"))
         self._extent_mode_group.addButton(self.chk_layer)
         extent_layout.addWidget(self.chk_layer)
+        self.pnl_layer, layer_body = _mode_panel()
+        extent_layout.addWidget(self.pnl_layer)
 
         self.cmb_layer = QgsMapLayerComboBox()
         self.cmb_layer.setFilters(QgsMapLayerProxyModel.Filter.PolygonLayer)
         self.cmb_layer.setEnabled(False)
         self.cmb_layer.layerChanged.connect(self._on_layer_extent_changed)
-        extent_layout.addWidget(self.cmb_layer)
+        layer_body.addWidget(self.cmb_layer)
 
         layer_scope_layout = QHBoxLayout()
         self._layer_scope_group = QButtonGroup(self)
@@ -284,7 +304,7 @@ class GpfExtractionDialog(QDialog):
         layer_scope_layout.addWidget(self.rad_layer_all)
         layer_scope_layout.addWidget(self.rad_layer_selected)
         layer_scope_layout.addStretch(1)
-        extent_layout.addLayout(layer_scope_layout)
+        layer_body.addLayout(layer_scope_layout)
 
         self.lbl_extent_value = QLabel(self.tr("Aucune emprise choisie."))
         self.lbl_extent_value.setWordWrap(True)
@@ -359,6 +379,9 @@ class GpfExtractionDialog(QDialog):
         self.chk_bbox.toggled.connect(self._update_extent_mode)
         self.chk_admin.toggled.connect(self._update_extent_mode)
         self.chk_layer.toggled.connect(self._update_extent_mode)
+        # Mode « Rectangle » coché à l'ouverture : les deux autres modes partent repliés.
+        self.pnl_admin.setVisible(False)
+        self.pnl_layer.setVisible(False)
 
         layout.addWidget(self.grp_extent)
 
@@ -520,6 +543,11 @@ class GpfExtractionDialog(QDialog):
         self.cmb_layer.setEnabled(layer_mode)
         self.rad_layer_all.setEnabled(layer_mode)
         self.rad_layer_selected.setEnabled(layer_mode)
+        # Seul le mode choisi est déplié : les deux autres se réduisent à leur case.
+        if self.pnl_bbox is not None:
+            self.pnl_bbox.setVisible(bbox_mode)
+        self.pnl_admin.setVisible(admin_mode)
+        self.pnl_layer.setVisible(layer_mode)
         if admin_mode and not self.txt_admin_search.text().strip():
             self._populate_admin_presets()
         self._refresh_extent_for_mode()

@@ -21,7 +21,7 @@ from qgis.core import (
 )
 from qgis.gui import QgsMapCanvas
 from qgis.PyQt.QtCore import Qt
-from qgis.PyQt.QtWidgets import QDialogButtonBox, QMainWindow
+from qgis.PyQt.QtWidgets import QDialogButtonBox, QLineEdit, QMainWindow
 from qgis.testing import start_app, unittest
 
 from gpf_extraction.core.models import StoredDataTable
@@ -157,6 +157,10 @@ class TestGuiSmoke(unittest.TestCase):
         dlg = GpfExtractionDialog(iface=iface, project=QgsProject.instance())
         self.assertIsNotNone(dlg.extent_widget, "QgsExtentWidget attendu sur QGIS 3.44")
         self.assertIn("aucune emprise", dlg.lbl_summary.text())
+        # Seul le mode choisi est déplié ; le rectangle vide n'affiche pas ±1,8e308.
+        self.assertEqual([dlg.pnl_bbox.isHidden(), dlg.pnl_admin.isHidden(), dlg.pnl_layer.isHidden()], [False, True, True])
+        self.assertFalse(dlg.extent_widget.isValid())
+        self.assertNotIn("179769", " ".join(e.text() for e in dlg.extent_widget.findChildren(QLineEdit)))
 
         # Rectangle saisi dans le composant natif (EPSG:4326 en sortie).
         dlg.extent_widget.setOutputExtentFromUser(QgsRectangle(2.3, 48.8, 2.4, 48.9), QgsCoordinateReferenceSystem("EPSG:4326"))
@@ -176,6 +180,7 @@ class TestGuiSmoke(unittest.TestCase):
         try:
             dlg.cmb_layer.setLayer(layer)
             dlg.chk_layer.setChecked(True)
+            self.assertEqual([dlg.pnl_bbox.isHidden(), dlg.pnl_admin.isHidden(), dlg.pnl_layer.isHidden()], [True, True, False])
             dlg.rad_layer_selected.setChecked(True)
             self.assertIsNone(dlg.current_extent, "rien de sélectionné : pas d'emprise de l'ancien mode")
             self.assertIn("Aucune entité sélectionnée", dlg.lbl_extent_value.text())
