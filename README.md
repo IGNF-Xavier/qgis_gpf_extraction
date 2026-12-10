@@ -22,10 +22,14 @@ non authentifié de l'ancien plugin.
 
 - **Connexion** à la Géoplateforme via une configuration d'authentification
   QGIS existante (OAuth2). (celle du plugin Geoplateforme pour QGIS fonctionne)
-- **Choix de l'emprise** : BBox dessinée sur la carte, emprise
+- **Choix de l'emprise** : rectangle avec le composant d'emprise de QGIS
+  (carte affichée, emprise d'une couche, dessin ou saisie), emprise
   administrative (commune, département, région, recherchée par nom), ou une
   couche de polygones du projet (toutes ses entités, ou seulement celles
-  sélectionnées).
+  sélectionnées : l'emprise suit alors la sélection faite dans QGIS, la
+  fenêtre pouvant rester ouverte). L'emprise réellement envoyée au serveur
+  (contour précis, simplifié, rectangles ou rectangle unique) peut être
+  affichée sur la carte.
 - **Choix du produit** parmi les processus d'extraction auxquels le compte
   connecté a accès.
 - **Sélecteur de tables** (pour les processus « ARCHIVE depuis
@@ -33,12 +37,24 @@ non authentifié de l'ancien plugin.
   combinant un ou plusieurs prédicats géométriques au choix (`Intersects`,
   `Contains`, `Within`, `Disjoint`, `Touches`, `Crosses`, `Overlaps`,
   `Equals`).
-- **Projection de sortie** au choix (liste de projections courantes,
-  éditable pour tout code EPSG), **nom du GeoPackage** personnalisable, et
+- **Colonnes et filtre par table** : choix des colonnes exportées (toutes
+  par défaut, la géométrie toujours gardée) et filtre sur les valeurs sans
+  écrire de SQL (attribut, opérateur, valeur : égal, différent, inférieur,
+  supérieur, contient, commence par, liste, vide), combiné en ET au filtre
+  géographique.
+- **Projection de sortie** au choix (projections courantes affichées avec
+  leur nom, projection du projet, éditable pour tout code EPSG), **nom du GeoPackage** personnalisable, et
   **découpage optionnel** des entités téléchargées à l'emprise exacte.
 - **Suivi des jobs** non bloquant et persistant entre sessions QGIS
   (menu « Jobs en cours ») : un job continue de tourner côté serveur même
-  si QGIS est fermé, et reste retrouvable ensuite.
+  si QGIS est fermé, et reste retrouvable ensuite. La fin d'un job est
+  signalée dans la barre de messages de QGIS et dans la barre des tâches.
+- **Résumé** de l'extraction au-dessus du bouton OK (emprise, produit,
+  tables, format, projection, dossier).
+- **Algorithme de traitement** « Extraire depuis la Géoplateforme » dans la
+  boîte à outils, pour les modèles, le traitement par lot ou la console
+  (`processing.run("gpf_extraction:extract", {...})`), avec le compte
+  connecté dans le plugin.
 - **Application automatique de styles** trouvés dans le catalogue de
   métadonnées (CSW) de la Géoplateforme pour les couches extraites, quand
   ils existent.
@@ -48,8 +64,8 @@ non authentifié de l'ancien plugin.
 ## Interface web (expérimentale)
 
 Une interface web, sans rien à installer, couvre l'essentiel de ce périmètre
-(emprise administrative ou rectangle sur le Plan IGN, produit, tables,
-prédicats, projection de sortie, requête JSON/curl copiable, suivi des jobs et
+(emprise administrative, rectangle ou fichier GeoJSON sur le Plan IGN, produit,
+tables avec choix des colonnes et filtre sur les valeurs, prédicats, projection de sortie, requête JSON/curl copiable, suivi des jobs et
 liens de téléchargement directs) :
 <https://ignf-xavier.github.io/qgis_gpf_extraction/>. Elle n'effectue pas le
 découpage, le renommage ni le style, qui restent propres au plugin QGIS.

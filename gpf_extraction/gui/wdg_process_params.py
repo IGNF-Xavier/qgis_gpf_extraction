@@ -16,7 +16,7 @@ from __future__ import annotations
 import json
 from typing import Optional
 
-from qgis.core import QgsGeometry, QgsRectangle
+from qgis.core import QgsCoordinateReferenceSystem, QgsGeometry, QgsProject, QgsRectangle
 from qgis.PyQt.QtCore import QCoreApplication, Qt, pyqtSignal
 from qgis.PyQt.QtWidgets import (
     QCheckBox,
@@ -79,6 +79,15 @@ _COMMON_SRS = ["EPSG:4326", "EPSG:2154", "EPSG:3857", "EPSG:4171"]
 #: HTTP 400 « Erreur indéterminée dans le JSON » (constaté en conditions
 #: réelles). Le job se crée normalement sans lui.
 _OUTPUTS_NOT_REQUESTED = frozenset({"jobName"})
+
+def srs_label(code: str, note: str = "") -> str:
+    """Libellé d'une projection : « EPSG:2154 — RGF93 v1 / Lambert-93 », suivi d'une note éventuelle.
+    Le code reste en tête (c'est lui qui est envoyé) ; le nom aide à choisir sans connaître les codes."""
+    crs = QgsCoordinateReferenceSystem(code)
+    name = crs.description() if crs.isValid() else ""
+    label = f"{code} — {name}" if name else code
+    return f"{label} ({note})" if note else label
+
 
 def _srid_from_crs(crs: str) -> int:
     """Extrait le code EPSG numérique d'une chaîne "EPSG:xxxx", avec repli
@@ -251,14 +260,31 @@ class ProcessParamsWidget(QWidget):
 
         if self._srs_widget is not None and description and description.srs:
             native_srs = description.srs.strip()
-            idx = self._srs_widget.findText(native_srs)
+            idx = self._srs_widget.findData(native_srs)
             if idx < 0:
                 self._srs_widget.insertItem(0, native_srs, native_srs)
                 idx = 0
-            self._srs_widget.setItemText(
-                idx, self.tr("{} (natif de la donnée)").format(native_srs)
-            )
+            notes = [self.tr("natif de la donnée")]
+            if native_srs == self._project_srs():
+                notes.append(self.tr("projet"))
+            self._srs_widget.setItemText(idx, srs_label(native_srs, ", ".join(notes)))
             self._srs_widget.setCurrentIndex(idx)
+
+    @staticmethod
+    def _project_srs() -> str:
+        crs = QgsProject.instance().crs()
+        authid = crs.authid() if crs.isValid() else ""
+        return authid if authid.upper().startswith("EPSG:") else ""
+
+    def _add_project_srs(self, combo: QComboBox) -> None:
+        project_srs = self._project_srs()
+        if not project_srs:
+            return
+        idx = combo.findData(project_srs)
+        if idx < 0:
+            combo.addItem(srs_label(project_srs, self.tr("projet")), project_srs)
+        else:
+            combo.setItemText(idx, srs_label(project_srs, self.tr("projet")))
 
     def get_selected_srs(self) -> str:
         """Projection de sortie actuellement choisie dans le formulaire
@@ -364,6 +390,23 @@ class ProcessParamsWidget(QWidget):
         fit = self._relations_widget.current_fit()
         return fit.describe() if fit is not None else ""
 
+    def sent_geometry(self) -> Optional[tuple]:
+        """Emprise réellement envoyée dans le filtre (géométrie, SRID), ou None sans sélecteur de tables."""
+        if self._relations_widget is None or self.chk_advanced.isChecked():
+            return None
+        return self._relations_widget.sent_geometry()
+
+    def summary_info(self) -> dict:
+        """Éléments du résumé de l'extraction : tables (dont filtrées / à colonnes choisies), format, SRS."""
+        info: dict = {"tables": 0, "filtered": 0, "reduced": 0, "format": "", "srs": "", "advanced": self.chk_advanced.isChecked()}
+        if self._relations_widget is not None:
+            info.update(self._relations_widget.summary())
+        format_widget = self._field_widgets.get("format")
+        if isinstance(format_widget, QComboBox):
+            info["format"] = str(format_widget.currentData() or "")
+        info["srs"] = self.get_selected_srs()
+        return info
+
     # ------------------------------------------------------------------
     # Construction des widgets
     # ------------------------------------------------------------------
@@ -376,13 +419,13 @@ class ProcessParamsWidget(QWidget):
             combo.setEditable(True)
             combo.setInsertPolicy(QComboBox.InsertPolicy.NoInsert)
             for value in _COMMON_SRS:
-                combo.addItem(value, value)
-            # SRS natif de la donnée stockée (si déjà connue à ce stade) : mis
-            # en tête et présélectionné par set_stored_data, appelé après
-            # set_process dans le flux normal (dlg_main.py::_on_process_selected)
-            # — voir set_stored_data pour le cas où il arrive après coup.
+                combo.addItem(srs_label(value), value)
+            # Projection du projet QGIS : proposée (pas présélectionnée), pour obtenir directement des
+            # données superposables au reste du projet. Le SRS natif de la donnée stockée est ajouté en
+            # tête et présélectionné par set_stored_data (appelé après set_process dans le flux normal).
+            self._add_project_srs(combo)
             if isinstance(field.default, str) and field.default:
-                idx = combo.findText(field.default)
+                idx = combo.findData(field.default)
                 combo.setCurrentIndex(idx if idx >= 0 else 0)
             else:
                 combo.setCurrentIndex(0)
@@ -467,12 +510,14 @@ class ProcessParamsWidget(QWidget):
     # ------------------------------------------------------------------
     # Valeurs
     # ------------------------------------------------------------------
-    def _simple_values(self) -> dict:
+    def _simple_values(self, strict: bool = True) -> dict:
+        """Valeurs du formulaire simple. `strict` : un filtre attributaire invalide lève ValueError
+        (envoi) ; sinon la table part sans ce filtre (aperçu JSON pendant la saisie)."""
         values: dict = {}
         extent_field_filled = False
         for field_id, widget in self._field_widgets.items():
             if isinstance(widget, RelationsBuilderWidget):
-                values[field_id] = widget.get_value()
+                values[field_id] = widget.get_value() if strict else widget.preview_value()
                 # L'emprise est déjà injectée table par table (ST_Intersects
                 # dans chaque filtre) : pas besoin du repli "bbox" générique.
                 if self._extent_rectangle is not None:
@@ -542,7 +587,7 @@ class ProcessParamsWidget(QWidget):
     def _refresh_advanced_preview(self) -> None:
         if self.chk_advanced.isChecked():
             return  # l'utilisateur a la main, on ne l'écrase pas
-        body = {"inputs": self._simple_values(), "outputs": self._outputs_value()}
+        body = {"inputs": self._simple_values(strict=False), "outputs": self._outputs_value()}
         self.txt_advanced.setPlainText(json.dumps(body, indent=2, ensure_ascii=False))
 
     def _toggle_advanced(self, checked: bool) -> None:
@@ -572,6 +617,10 @@ class ProcessParamsWidget(QWidget):
             return False, self.tr(
                 "Sélectionnez au moins une table dans le sélecteur ci-dessus."
             )
+        if self._relations_widget is not None:
+            error = self._relations_widget.options_error()
+            if error:
+                return False, error
         return True, ""
 
     def get_body(self) -> dict:

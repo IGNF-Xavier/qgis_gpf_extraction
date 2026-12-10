@@ -142,18 +142,27 @@ export class ExtractionApi {
   }
 }
 
-// Libellé lisible d'une erreur pour le bandeau/la boîte de dialogue, avec les pistes
-// observées en conditions réelles.
+// Libellé lisible d'une erreur pour la boîte de dialogue, avec les pistes observées en conditions réelles.
+// Conseil selon le code HTTP : même règle que `gpf_extraction/core/api_errors.py` (plugin), seule la
+// manière de se reconnecter diffère (jeton collé ici, configuration d'authentification QGIS là-bas).
 export function describeApiError(error, context = {}) {
   if (!(error instanceof ApiError)) return String(error && error.message ? error.message : error);
-  if (error.status === 401) return "Jeton refusé ou expiré : collez-en un nouveau (section Connexion).";
-  if (error.status === 429) return "Un seul job simultané est autorisé par compte : attendez la fin du job en cours (ou annulez-le).";
-  if (error.status === 0) return error.body;
-  let hint = "";
-  if (error.status === 500 && context.merge && context.tables > 1) {
-    hint =
-      " Piste : un HTTP 500 avait été constaté le 2026-09-01 avec la fusion en un seul fichier à 59 tables " +
-      "(non reproduit depuis). Essayez sans fusion ou avec moins de tables.";
+  const { status } = error;
+  if (status === 0) return `${error.body} Vérifiez la connexion réseau (proxy, pare-feu).`;
+  if (status === 400) return "Le service a jugé la requête invalide : le détail est dans la réponse ci-dessous.";
+  if (status === 401) return "Jeton refusé ou expiré : collez-en un nouveau (section Connexion).";
+  if (status === 403) return "Votre compte n'a pas accès à cette ressource (produit réservé à certaines communautés).";
+  if (status === 404) return "Ressource introuvable : le produit ou le job n'existe plus (un job expire après sa durée de rétention).";
+  if (status === 429) return "Un seul job simultané est autorisé par compte : attendez la fin du job en cours (ou annulez-le).";
+  if (status >= 500) {
+    let hint = `Erreur du service (HTTP ${status}). Réessayez plus tard ; si elle persiste, copiez la requête et la réponse ci-dessous pour la signaler.`;
+    if (context.merge && context.tables > 1) {
+      hint +=
+        ` Piste : ${context.tables} tables sont demandées avec « Fusionner toutes les tables en un seul fichier ». ` +
+        "Un refus (HTTP 500) avait été constaté le 2026-09-01 avec cette option à 59 tables (non reproduit depuis). " +
+        "Essayez sans fusion ou avec moins de tables.";
+    }
+    return hint;
   }
-  return `Le service a refusé la requête (HTTP ${error.status}).${hint}`;
+  return `Le service a refusé la requête (HTTP ${status}).`;
 }

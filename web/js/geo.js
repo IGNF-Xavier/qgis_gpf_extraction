@@ -191,3 +191,79 @@ export function domCoverageWarning(processTitle, adminResult) {
   if (!/hors dom/i.test(processTitle || "")) return "";
   return `Le produit choisi indique ne pas couvrir les DOM (titre : « ${processTitle} ») : aucune donnée n'est probablement disponible sur ce territoire pour ce produit.`;
 }
+
+// ------------------------------------------------------------------ Noms des projections
+// Nom en clair affiché à côté du code (le code reste ce qui est envoyé). Libellés EPSG usuels.
+export const SRS_NAMES = {
+  "EPSG:4326": "WGS 84 (longitude/latitude)",
+  "EPSG:2154": "RGF93 v1 / Lambert-93",
+  "EPSG:3857": "WGS 84 / Pseudo-Mercator (web)",
+  "EPSG:4171": "RGF93 v1 (longitude/latitude)",
+  "EPSG:5490": "RGAF09 / UTM 20N (Antilles)",
+  "EPSG:4559": "RRAF 1991 / UTM 20N (Antilles)",
+  "EPSG:2972": "RGFG95 / UTM 22N (Guyane)",
+  "EPSG:2975": "RGR92 / UTM 40S (La Réunion)",
+  "EPSG:4471": "RGM04 / UTM 38S (Mayotte)",
+  "EPSG:32620": "WGS 84 / UTM 20N",
+  ...Object.fromEntries(Array.from({ length: 9 }, (_, i) => [`EPSG:${3942 + i}`, `RGF93 v1 / CC${42 + i}`])),
+};
+
+export function srsLabel(code, note = "") {
+  const key = String(code || "").trim().toUpperCase();
+  const name = SRS_NAMES[key];
+  const label = name ? `${key} — ${name}` : String(code || "");
+  return note ? `${label} (${note})` : label;
+}
+
+// ------------------------------------------------------------------ Emprise depuis un fichier GeoJSON
+// Code EPSG déclaré par un GeoJSON (membre `crs` des anciens GeoJSON), ou "EPSG:4326" (RFC 7946).
+export function geojsonCrs(json) {
+  const name = json && json.crs && json.crs.properties && json.crs.properties.name;
+  if (!name) return "EPSG:4326";
+  if (/CRS84$/i.test(name)) return "EPSG:4326";
+  const m = /EPSG:*:?(\d+)\s*$/i.exec(name);
+  return m ? `EPSG:${m[1]}` : String(name);
+}
+
+// Polygones d'un GeoJSON (FeatureCollection, Feature, géométrie ou collection), reprojetés en EPSG:4326.
+// Renvoie { geometry: Polygon | MultiPolygon, count, crs } ; lève une Error en français sinon.
+export function geojsonToExtent(json, proj4) {
+  if (!json || typeof json !== "object") throw new Error("Ce fichier n'est pas un GeoJSON.");
+  const polygons = [];
+  let count = 0;
+  const addGeometry = (geom) => {
+    if (!geom) return;
+    if (geom.type === "Polygon") polygons.push(geom.coordinates);
+    else if (geom.type === "MultiPolygon") polygons.push(...geom.coordinates);
+    else if (geom.type === "GeometryCollection") (geom.geometries || []).forEach(addGeometry);
+    else return;
+    count += 1;
+  };
+  if (json.type === "FeatureCollection") (json.features || []).forEach((f) => addGeometry(f && f.geometry));
+  else if (json.type === "Feature") addGeometry(json.geometry);
+  else addGeometry(json);
+  if (!polygons.length) {
+    throw new Error("Aucun polygone dans ce fichier : l'emprise doit être une surface (commune, zone d'étude…), pas des points ou des lignes.");
+  }
+
+  const crs = geojsonCrs(json);
+  let transform = (pt) => pt;
+  if (crs !== "EPSG:4326") {
+    try {
+      if (PROJ_DEFS[crs] && !proj4.defs(crs)) proj4.defs(crs, PROJ_DEFS[crs]);
+      const converter = proj4(crs, "EPSG:4326");
+      transform = (pt) => converter.forward([pt[0], pt[1]]);
+    } catch {
+      throw new Error(`Projection du fichier (${crs}) non gérée : exportez-le en GeoJSON standard (WGS 84, EPSG:4326).`);
+    }
+  }
+  const coordinates = polygons.map((poly) => poly.map((ring) => ring.map((pt) => transform(pt))));
+  const geometry = coordinates.length === 1 ? { type: "Polygon", coordinates: coordinates[0] } : { type: "MultiPolygon", coordinates };
+  const [x0, y0, x1, y1] = geometryBounds(geometry);
+  if (!(x0 >= -180 && x1 <= 180 && y0 >= -90 && y1 <= 90) || [x0, y0, x1, y1].some(Number.isNaN)) {
+    throw new Error(
+      "Coordonnées hors longitude/latitude : le fichier n'indique pas sa projection. Exportez-le en GeoJSON standard (WGS 84, EPSG:4326) depuis votre SIG.",
+    );
+  }
+  return { geometry, count, crs };
+}

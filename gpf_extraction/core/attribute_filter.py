@@ -1,0 +1,180 @@
+#! python3  # noqa: E265
+
+"""Filtre attributaire simple d'une table : conditions « attribut, opérateur, valeur »
+combinées en ET, traduites en clause SQL pour `relations.<table>.filters`.
+
+Même règle que `web/js/attribute-filter.js` (interface web) : les deux suites de tests
+jouent les cas de `tests/fixtures/attribute_filter_cases.json`.
+
+`filters` est une clause WHERE PostgreSQL libre côté service : les valeurs sont donc
+toujours écrites comme des littéraux (apostrophes doublées), jamais recopiées telles quelles,
+et les nombres sont vérifiés avant d'être écrits sans guillemets.
+"""
+
+from __future__ import annotations
+
+import re
+from typing import Iterable, Optional
+
+#: Opérateurs proposés : identifiant -> libellé.
+OPERATORS = {
+    "eq": "est égal à",
+    "ne": "est différent de",
+    "lt": "est inférieur à",
+    "le": "est inférieur ou égal à",
+    "gt": "est supérieur à",
+    "ge": "est supérieur ou égal à",
+    "contains": "contient",
+    "starts": "commence par",
+    "in": "fait partie de la liste",
+    "null": "est vide",
+    "notnull": "n'est pas vide",
+}
+
+#: Opérateurs sans valeur à saisir.
+NO_VALUE_OPERATORS = frozenset({"null", "notnull"})
+
+_OPERATORS_BY_CATEGORY = {
+    "number": ("eq", "ne", "lt", "le", "gt", "ge", "in", "null", "notnull"),
+    "date": ("eq", "ne", "lt", "le", "gt", "ge", "null", "notnull"),
+    "boolean": ("eq", "ne", "null", "notnull"),
+    "text": ("eq", "ne", "contains", "starts", "in", "null", "notnull"),
+}
+
+_SQL_COMPARISON = {"eq": "=", "ne": "<>", "lt": "<", "le": "<=", "gt": ">", "ge": ">="}
+
+_NUMBER_TYPES = re.compile(
+    r"^(smallint|integer|int|int2|int4|int8|bigint|numeric|decimal|real|double precision|"
+    r"float|float4|float8|smallserial|serial|bigserial|serial2|serial4|serial8)$"
+)
+_DATE_TYPES = re.compile(r"^(date|time|timestamp|timestamptz|timetz)( with(out)? time zone)?$")
+_NUMBER_VALUE = re.compile(r"^-?\d+(\.\d+)?([eE][-+]?\d+)?$")
+_SIMPLE_IDENTIFIER = re.compile(r"^[a-z_][a-z0-9_]*$")
+
+_TRUE = {"true", "vrai", "oui", "1"}
+_FALSE = {"false", "faux", "non", "0"}
+
+
+def category(pg_type) -> str:
+    """Catégorie d'un type PostgreSQL : `number`, `date`, `boolean`, `geometry` ou `text`."""
+    base = re.sub(r"\s*\([^)]*\)", "", str(pg_type or "")).strip().lower()
+    if base.startswith("geometry") or base.startswith("geography"):
+        return "geometry"
+    if base in ("boolean", "bool"):
+        return "boolean"
+    if _NUMBER_TYPES.match(base):
+        return "number"
+    if _DATE_TYPES.match(base):
+        return "date"
+    return "text"
+
+
+def operators_for(pg_type) -> list:
+    """Opérateurs utilisables pour ce type (vide pour une géométrie)."""
+    return list(_OPERATORS_BY_CATEGORY.get(category(pg_type), ()))
+
+
+def quote_identifier(name: str) -> str:
+    """Nom de colonne tel quel s'il est simple, sinon entre guillemets doubles."""
+    if _SIMPLE_IDENTIFIER.match(name):
+        return name
+    return '"' + name.replace('"', '""') + '"'
+
+
+def _text_literal(value: str) -> str:
+    return "'" + value.replace("'", "''") + "'"
+
+
+def _like_literal(value: str, prefix: str, suffix: str) -> str:
+    escaped = value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    return _text_literal(prefix + escaped + suffix)
+
+
+def _literal(value: str, cat: str) -> str:
+    value = value.strip()
+    if not value:
+        raise ValueError("valeur manquante")
+    if cat == "number":
+        normalized = value.replace(",", ".").replace(" ", "")
+        if not _NUMBER_VALUE.match(normalized):
+            raise ValueError(f"« {value} » n'est pas un nombre")
+        return normalized
+    if cat == "boolean":
+        lowered = value.lower()
+        if lowered in _TRUE:
+            return "TRUE"
+        if lowered in _FALSE:
+            return "FALSE"
+        raise ValueError(f"« {value} » n'est pas une valeur oui/non")
+    return _text_literal(value)
+
+
+def split_list(value: str) -> list:
+    """Valeurs d'une liste : séparées par « ; » si la saisie en contient, sinon par « , »."""
+    separator = ";" if ";" in value else ","
+    return [part.strip() for part in value.split(separator) if part.strip()]
+
+
+def build_condition(column: str, pg_type, operator: str, value: str = "") -> str:
+    """Clause SQL d'une condition.
+
+    :raises ValueError: opérateur inconnu ou incompatible avec le type, valeur manquante
+        ou invalide (message en français, affichable tel quel).
+    """
+    cat = category(pg_type)
+    if operator not in _OPERATORS_BY_CATEGORY.get(cat, ()):
+        raise ValueError(f"opérateur « {OPERATORS.get(operator, operator)} » impossible pour cet attribut")
+    col = quote_identifier(column)
+    if operator == "null":
+        return f"{col} IS NULL"
+    if operator == "notnull":
+        return f"{col} IS NOT NULL"
+    value = (value or "").strip()
+    if not value:
+        raise ValueError("valeur manquante")
+    if operator == "contains":
+        return f"{col}::text ILIKE {_like_literal(value, '%', '%')}"
+    if operator == "starts":
+        return f"{col}::text ILIKE {_like_literal(value, '', '%')}"
+    if operator == "in":
+        items = split_list(value)
+        if not items:
+            raise ValueError("liste vide")
+        return f"{col} IN ({', '.join(_literal(item, cat) for item in items)})"
+    return f"{col} {_SQL_COMPARISON[operator]} {_literal(value, cat)}"
+
+
+def combine_conditions(clauses: Iterable[str]) -> Optional[str]:
+    """Conditions combinées en ET, ou None s'il n'y en a aucune."""
+    clauses = [c for c in clauses if c]
+    if not clauses:
+        return None
+    if len(clauses) == 1:
+        return clauses[0]
+    return " AND ".join(f"({c})" for c in clauses)
+
+
+def merge_filters(spatial: Optional[str], attribute: Optional[str]) -> Optional[str]:
+    """Filtre spatial et filtre attributaire combinés en ET (None si aucun des deux)."""
+    if spatial and attribute:
+        return f"({spatial}) AND ({attribute})"
+    return spatial or attribute or None
+
+
+def conditions_sql(conditions: Iterable[dict], attribute_types: dict) -> Optional[str]:
+    """Clause d'une liste de conditions `{column, op, value}` (types : `{colonne: type_pg}`).
+
+    :raises ValueError: au premier problème, avec le nom de la colonne en tête du message.
+    """
+    clauses = []
+    for condition in conditions:
+        column = condition.get("column", "")
+        if column not in attribute_types:
+            raise ValueError(f"colonne « {column} » inconnue")
+        try:
+            clauses.append(
+                build_condition(column, attribute_types[column], condition.get("op", ""), condition.get("value", ""))
+            )
+        except ValueError as exc:
+            raise ValueError(f"{column} : {exc}") from exc
+    return combine_conditions(clauses)

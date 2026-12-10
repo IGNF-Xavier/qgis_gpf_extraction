@@ -28,6 +28,11 @@ pre {
 .products .fr-radio-group + .fr-radio-group { margin-top: 0.75rem; }
 .tables { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: 0.25rem 1rem; margin: 0.75rem 0; }
 
+/* Table : case à cocher + accès « Colonnes et filtre » ; éditeur affiché sous la grille */
+.table-cell { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 0 0.5rem; }
+.table-cell .table-options-btn { flex: none; }
+.table-editor:not(:empty) { border-left: 4px solid var(--border-action-high-blue-france); padding: 0.75rem 1rem; margin: 0.5rem 0 1rem; background: var(--background-alt-grey); }
+
 .fr-fieldset__element--inline-group { display: flex; flex-wrap: wrap; gap: 0.25rem 1.5rem; }
 
 /* Liste « il manque… » avant lancement */

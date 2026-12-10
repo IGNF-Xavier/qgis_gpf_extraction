@@ -135,6 +135,7 @@ for cid, cfg in am.availableAuthMethodConfigs().items():
           <ul class="fr-tabs__list" role="tablist" aria-label="Mode de choix de l'emprise">
             <li role="presentation"><button id="tabSearch" class="fr-tabs__tab" tabindex="0" role="tab" type="button" aria-selected="true" aria-controls="paneSearch">Recherche administrative</button></li>
             <li role="presentation"><button id="tabBbox" class="fr-tabs__tab" tabindex="-1" role="tab" type="button" aria-selected="false" aria-controls="paneBbox">Rectangle (BBox)</button></li>
+            <li role="presentation"><button id="tabFile" class="fr-tabs__tab" tabindex="-1" role="tab" type="button" aria-selected="false" aria-controls="paneFile">Fichier GeoJSON</button></li>
           </ul>
 
           <div id="paneSearch" class="fr-tabs__panel fr-tabs__panel--selected" role="tabpanel" aria-labelledby="tabSearch" tabindex="0">
@@ -158,6 +159,14 @@ for cid, cfg in am.availableAuthMethodConfigs().items():
               <div class="fr-col-6 fr-col-md-2"><div class="fr-input-group"><label class="fr-label" for="bboxXmax">Est (xmax)</label><input class="fr-input" id="bboxXmax" type="number" step="any"></div></div>
               <div class="fr-col-6 fr-col-md-2"><div class="fr-input-group"><label class="fr-label" for="bboxYmax">Nord (ymax)</label><input class="fr-input" id="bboxYmax" type="number" step="any"></div></div>
               <div class="fr-col-12 fr-col-md-2"><button id="bboxApply" type="button" class="fr-btn fr-btn--secondary">Appliquer</button></div>
+            </div>
+          </div>
+          <div id="paneFile" class="fr-tabs__panel" role="tabpanel" aria-labelledby="tabFile" tabindex="0">
+            <div class="fr-upload-group">
+              <label class="fr-label" for="geojsonFile">Importer une zone depuis un fichier
+                <span class="fr-hint-text">GeoJSON (.geojson, .json) contenant des polygones, par exemple exporté depuis QGIS. Toutes les surfaces du fichier forment l'emprise. Le fichier est lu dans votre navigateur, il n'est envoyé nulle part.</span>
+              </label>
+              <input class="fr-upload" type="file" id="geojsonFile" accept=".geojson,.json,application/geo+json,application/json">
             </div>
           </div>
         </div>
@@ -252,6 +261,7 @@ for cid, cfg in am.availableAuthMethodConfigs().items():
         </button>
       </h2>
       <div class="fr-collapse" id="stepJobsBody">
+        <p id="jobsAnnounce" class="sr-only" role="status" aria-live="polite"></p>
         <p class="fr-text--sm">Un job tourne côté serveur, indépendamment de cette page. Un seul job simultané est autorisé par compte.</p>
 
         <h3 class="fr-h6">Jobs suivis dans ce navigateur</h3>

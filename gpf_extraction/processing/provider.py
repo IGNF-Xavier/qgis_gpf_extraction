@@ -24,7 +24,9 @@ class GpfExtractionProvider(QgsProcessingProvider):
 
     def loadAlgorithms(self):
         """Loads all algorithms belonging to this provider."""
-        pass
+        from gpf_extraction.processing.alg_extract import ExtractAlgorithm
+
+        self.addAlgorithm(ExtractAlgorithm())
 
     def id(self) -> str:
         """Unique provider id, used for identifying it. \
@@ -56,7 +58,7 @@ class GpfExtractionProvider(QgsProcessingProvider):
         :return: provider long name
         :rtype: str
         """
-        return self.tr("GPF Extraction - Tools (expérimental)")
+        return self.tr("Extraction Géoplateforme")
 
     def icon(self) -> QIcon:
         """QIcon used for your provider inside the Processing toolbox menu.

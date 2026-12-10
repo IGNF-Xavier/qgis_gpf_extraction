@@ -1,6 +1,7 @@
 // Construction du corps de requête d'extraction — équivalent de
 // `wdg_relations_builder.py` / `wdg_process_params.py`. Fonctions pures, testées sous Node.
 
+import { conditionsSql, mergeFilters } from "./attribute-filter.js";
 import { geojsonToWkt, wktDecimals } from "./geo.js";
 import { effectivePredicates } from "./predicates.js";
 import { twkbHex } from "./twkb.js";
@@ -57,11 +58,49 @@ export function tableFilter(table, extent, predicates) {
   return clauses.length === 1 ? clauses[0] : `(${clauses.join(" OR ")})`;
 }
 
-export function buildRelations(tables, extent, predicates) {
+// Options d'une table (facultatives) : { attributes: [noms] | null, conditions: [{ column, op, value }] }.
+// `attributes` absent = toutes les colonnes ; la colonne géométrique est toujours gardée (filtre spatial,
+// chargement dans un SIG). Même règle que `gpf_extraction/core/relations.py`.
+export function tableAttributes(table, options) {
+  const chosen = options && options.attributes;
+  const all = Object.keys(table.attributes);
+  if (!chosen) return all;
+  const keep = new Set(chosen);
+  return all.filter((name) => keep.has(name) || name === table.geometryAttribute);
+}
+
+// Clause du filtre attributaire de la table, ou null. Lève une Error si une condition est invalide.
+export function tableAttributeFilter(table, options) {
+  const conditions = (options && options.conditions) || [];
+  return conditions.length ? conditionsSql(conditions, table.attributes) : null;
+}
+
+// Premier filtre attributaire invalide parmi ces tables (message), ou "".
+export function optionsError(tables, optionsByTable = {}) {
+  for (const table of tables) {
+    try {
+      tableAttributeFilter(table, optionsByTable[table.name]);
+    } catch (error) {
+      return `Filtre de la table « ${table.name} » : ${error.message}`;
+    }
+  }
+  return "";
+}
+
+// Une table dont le filtre attributaire est invalide part sans ce filtre (l'aperçu reste à jour pendant
+// la saisie) ; le lancement est bloqué tant qu'une erreur subsiste (cf. `missingForLaunch`).
+export function buildRelations(tables, extent, predicates, optionsByTable = {}) {
   const relations = {};
   for (const table of tables) {
-    const entry = { attributes: Object.keys(table.attributes) };
-    const filter = tableFilter(table, extent, predicates);
+    const options = optionsByTable[table.name];
+    const entry = { attributes: tableAttributes(table, options) };
+    let attribute = null;
+    try {
+      attribute = tableAttributeFilter(table, options);
+    } catch {
+      attribute = null;
+    }
+    const filter = mergeFilters(tableFilter(table, extent, predicates), attribute);
     if (filter) entry.filters = filter;
     relations[table.name] = entry;
   }
@@ -133,12 +172,13 @@ export function curlCommand(url, body) {
 }
 
 // Pourquoi le bouton « Lancer » est inactif (liste vide = prêt).
-export function missingForLaunch({ authenticated, hasProcess, extent, tablesCount, hasRelationsField, srsSupported }) {
+export function missingForLaunch({ authenticated, hasProcess, extent, tablesCount, hasRelationsField, srsSupported, filterError = "" }) {
   const missing = [];
   if (!authenticated) missing.push("Collez un jeton d'accès (section Connexion).");
   if (!extent) missing.push("Choisissez une emprise.");
   if (!hasProcess) missing.push("Choisissez un produit.");
   if (hasProcess && hasRelationsField && tablesCount === 0) missing.push("Cochez au moins une table.");
   if (!srsSupported) missing.push("Projection native de la donnée non gérée : utilisez le mode JSON avancé.");
+  if (filterError) missing.push(`${filterError} (corrigez-le dans « Colonnes et filtre »).`);
   return missing;
 }

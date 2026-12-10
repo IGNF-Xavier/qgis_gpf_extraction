@@ -9,12 +9,18 @@ Publiée par GitHub Pages : <https://ignf-xavier.github.io/qgis_gpf_extraction/>
 
 - **Emprise** : recherche administrative (commune, département, région — API de géocodage de la
   Géoplateforme, contour précis), préréglages (France métropolitaine, chacun des 5 DOM avec son
-  vrai contour), rectangle dessiné ou saisi, le tout visualisé sur le Plan IGN (carte OpenLayers avec les
+  vrai contour), rectangle dessiné ou saisi, **fichier GeoJSON** de polygones (lu dans le navigateur,
+  reprojeté s'il déclare une autre projection), le tout visualisé sur le Plan IGN (carte OpenLayers avec les
   extensions Géoplateforme : changement de couche, recherche d'adresse, coordonnées du curseur).
 - **Étapes repliables** : connexion, emprise, produit, paramètres, requête et jobs sont des accordéons DSFR
   avec un badge d'état ; « Continuer » ouvre l'étape suivante et les étapes sans objet sont désactivées.
 - **Produit et tables** : liste des produits du compte, sélecteur de tables, prédicats géométriques
-  multiples combinés en OU, projection de sortie, format, fusion en un seul fichier, durée de rétention.
+  multiples combinés en OU, projection de sortie (affichée avec son nom, ex. « EPSG:2154 — RGF93 v1 /
+  Lambert-93 »), format, fusion en un seul fichier, durée de rétention.
+- **Colonnes et filtre par table** : colonnes exportées au choix (toutes par défaut, géométrie toujours
+  gardée) et conditions « attribut, opérateur, valeur » combinées en ET au filtre géographique, avec le
+  SQL envoyé affiché ; une condition invalide bloque le lancement avec son motif. Même règle que le plugin
+  (`web/js/attribute-filter.js` et `gpf_extraction/core/attribute_filter.py`, testés sur les mêmes cas).
 - **Requête** : le corps JSON est affiché (modifiable en mode avancé), copiable en JSON ou en `curl`.
   Le filtre spatial utilise le contour, exprimé dans la projection *native* de la donnée
   (indépendante de la projection de sortie choisie). Le contour est recopié dans le filtre de chaque
@@ -37,7 +43,10 @@ Publiée par GitHub Pages : <https://ignf-xavier.github.io/qgis_gpf_extraction/>
   ne transite par cette page), avertissements sur les résultats suspects. Une liste des **jobs du serveur** (du plus récent
   au plus ancien, filtre par statut, 5 par page) se pagine sans recharger la page : le service ne donne ni
   total ni tri, la liste complète est donc chargée une fois puis découpée dans le navigateur.
-- Les erreurs du service s'affichent avec la requête envoyée et la réponse reçue, copiables.
+- **Fin de job** : titre de l'onglet préfixé (« ✓ Terminé ») et notification du navigateur si elle a été
+  autorisée au lancement.
+- Les erreurs du service s'affichent avec la requête envoyée et la réponse reçue, copiables, et une piste
+  selon le code HTTP (mêmes conseils que le plugin).
 
 ## Ce qu'elle ne fait pas (par rapport au plugin QGIS)
 

@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import json
 
+from gpf_extraction.core.api_errors import error_hint
 from qgis.PyQt.QtCore import QCoreApplication, Qt
 from qgis.PyQt.QtGui import QFontDatabase
 from qgis.PyQt.QtWidgets import (
@@ -63,6 +64,12 @@ class ApiErrorDialog(QDialog):
         self._report = self._build_report(method, url, request_body, status_code, response_body)
 
         layout = QVBoxLayout(self)
+
+        # Conseil selon le code HTTP (même règle que l'interface web, cf. core/api_errors.py).
+        if status_code is not None or method or url:
+            hint = error_hint(status_code)
+            if hint and hint not in message:
+                message = f"{message}\n\n{hint}"
 
         lbl_message = QLabel(message)
         lbl_message.setWordWrap(True)

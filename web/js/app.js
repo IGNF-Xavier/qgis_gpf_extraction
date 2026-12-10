@@ -5,8 +5,9 @@ import { ExtractionApi, ApiError, describeApiError } from "./api.js";
 import { AuthState, handleRedirect, oidcConfigured, startLogin } from "./auth.js";
 import {
   DEFAULT_PREDICATES, PREDICATE_SQL, buildBody, buildRelations, curlCommand, extentExpression, initialValue,
-  isMultilayerFormat, missingForLaunch, preferredEnumValue,
+  isMultilayerFormat, missingForLaunch, optionsError, preferredEnumValue, tableAttributeFilter, tableAttributes,
 } from "./builder.js";
+import { NO_VALUE_OPERATORS, OPERATORS, category, operatorsFor } from "./attribute-filter.js";
 import {
   API_BASE, BYTES_PER_VERTEX, FILTER_BUDGET_BYTES, FILTER_WRAPPER_BYTES, GEOMETRY_ENCODING, MIN_FILTER_BYTES, POLL_INTERVAL_MS, REPO_URL, WEB_VERSION,
 } from "./config.js";
@@ -14,8 +15,8 @@ import { planBatches, splitEvenly } from "./batch.js";
 import { describeFit, fitExtent } from "./extent-fit.js";
 import { effectivePredicates, reductionNote } from "./predicates.js";
 import {
-  bboxToPolygon, domCoverageWarning, geometryBounds, loadPresets, makeTransformFrom4326,
-  reprojectGeometry, searchAdmin, srid, transformBbox,
+  bboxToPolygon, domCoverageWarning, geojsonToExtent, geometryBounds, loadPresets, makeTransformFrom4326,
+  reprojectGeometry, searchAdmin, srid, srsLabel, transformBbox,
 } from "./geo.js";
 import { JOB_FILTERS, pageWindow, paginateJobs, sortNewestFirst } from "./jobs-list.js";
 import { createMap } from "./map.js";
@@ -230,6 +231,21 @@ $("bboxApply").addEventListener("click", () => {
   applyBbox([x0, y0, x1, y1]);
 });
 
+// Zone importée d'un fichier GeoJSON (lu localement) : son contour est l'emprise, comme un contour administratif.
+$("geojsonFile").addEventListener("change", async () => {
+  const file = $("geojsonFile").files[0];
+  if (!file) return;
+  try {
+    const { geometry, count, crs } = geojsonToExtent(JSON.parse(await file.text()), proj4);
+    state.adminResult = null;
+    for (const b of document.querySelectorAll("#presets button, #adminResults button")) b.setAttribute("aria-pressed", "false");
+    const origin = crs === "EPSG:4326" ? "" : `, reprojeté depuis ${crs}`;
+    setExtent({ label: `${file.name} (${count} surface(s)${origin})`, geometry, precise: true });
+  } catch (error) {
+    $("extentLabel").textContent = `Import impossible : ${error instanceof SyntaxError ? "ce fichier n'est pas un JSON valide." : error.message}`;
+  }
+});
+
 // ------------------------------------------------------------------ 3. Produits
 async function loadProducts() {
   if (!auth.authenticated) return;
@@ -296,7 +312,10 @@ async function selectProduct(id, input) {
     const summary = state.processes.find((p) => p.id === id);
     if (summary && summary.title) process.title = summary.title;
     if (!state.pending.has(id)) return; // un autre produit a été choisi pendant le chargement
-    state.selection.set(id, { process, storedData, checkedTables: new Set(), values: {}, controls: {}, tableFilter: "", jsonEdit: false, body: null, ui: {} });
+    state.selection.set(id, {
+      process, storedData, checkedTables: new Set(), values: {}, controls: {}, tableFilter: "", jsonEdit: false, body: null, ui: {},
+      tableOptions: {}, editing: null, // colonnes et filtre attributaire par table ; table en cours d'édition
+    });
     if ($("productStatus").textContent === "Chargement du produit…") $("productStatus").textContent = "";
     renderSelection();
   } catch (error) {
@@ -382,8 +401,14 @@ function buildField(entry, field) {
     const listId = nextId("srsOptions");
     input.setAttribute("list", listId); // `list` est en lecture seule côté DOM : attribut obligatoire
     const list = el("datalist", { id: listId });
-    for (const code of options) list.append(el("option", { value: code, label: code === native ? "natif de la donnée" : "" }));
-    wrap = group("input", input, "Projection de sortie du résultat (indépendante du filtre spatial).");
+    // Nom en clair à côté du code (le code seul est envoyé) : choisir sans connaître les numéros EPSG.
+    for (const code of options) list.append(el("option", { value: code, label: srsLabel(code, code === native ? "natif de la donnée" : "") }));
+    wrap = group("input", input, "Projection de sortie du résultat (indépendante du filtre spatial). Ex. EPSG:2154 pour le Lambert-93.");
+    const named = el("p", { className: "fr-hint-text fr-mt-1v fr-mb-0", role: "status" });
+    const showName = () => { named.textContent = srsLabel(input.value) !== input.value.trim() ? srsLabel(input.value) : ""; };
+    input.addEventListener("input", showName);
+    showName();
+    wrap.append(named);
     wrap.append(list);
     input.addEventListener("input", () => { entry.values.srs = input.value.trim() || undefined; refreshRequest(); });
     entry.values.srs = native || undefined;
@@ -480,6 +505,8 @@ function tablesBlock(entry) {
       el("div", { className: "fr-col-12 fr-col-md-6" },
         el("ul", { className: "fr-btns-group fr-btns-group--sm fr-btns-group--inline-md" }, el("li", {}, all), el("li", {}, none)))),
     grid, count);
+  entry.ui.tableEditor = el("div", { className: "table-editor" });
+  wrap.append(entry.ui.tableEditor);
   renderTables(entry);
   return wrap;
 }
@@ -487,22 +514,161 @@ function tablesBlock(entry) {
 const entryTables = (entry) => (entry.storedData && entry.storedData.tables) || [];
 const visibleTables = (entry) => entryTables(entry).filter((t) => !entry.tableFilter || t.name.toLowerCase().includes(entry.tableFilter));
 
+// Résumé des options d'une table : « 5/30 colonnes · 1 condition », ou "".
+function optionsNote(table, options) {
+  const notes = [];
+  const kept = tableAttributes(table, options).length;
+  const total = Object.keys(table.attributes).length;
+  if (kept < total) notes.push(`${kept}/${total} colonnes`);
+  const conditions = ((options && options.conditions) || []).length;
+  if (conditions) notes.push(`${conditions} condition${conditions > 1 ? "s" : ""}`);
+  return notes.join(" · ");
+}
+
 function renderTables(entry) {
   const grid = entry.ui.tableGrid;
   grid.replaceChildren();
   for (const table of visibleTables(entry)) {
+    const note = optionsNote(table, entry.tableOptions[table.name]);
     const { wrap, input } = dsfrChoice("checkbox", {
-      text: table.name + (table.geometryAttribute ? "" : " — sans géométrie"), checked: entry.checkedTables.has(table.name),
+      text: table.name + (table.geometryAttribute ? "" : " — sans géométrie"), checked: entry.checkedTables.has(table.name), hint: note,
     });
     input.addEventListener("change", () => {
       if (input.checked) entry.checkedTables.add(table.name);
       else entry.checkedTables.delete(table.name);
       refreshRequest();
     });
-    grid.append(wrap);
+    const edit = el("button", {
+      type: "button", className: "fr-btn fr-btn--tertiary-no-outline fr-btn--sm table-options-btn",
+      textContent: entry.editing === table.name ? "Fermer" : "Colonnes et filtre",
+      title: `Choisir les colonnes exportées et filtrer les valeurs de ${table.name}`,
+    });
+    edit.setAttribute("aria-expanded", String(entry.editing === table.name));
+    edit.addEventListener("click", () => {
+      entry.editing = entry.editing === table.name ? null : table.name;
+      renderTables(entry);
+      if (entry.editing) entry.ui.tableEditor.querySelector("h5")?.focus();
+    });
+    grid.append(el("div", { className: "table-cell" }, wrap, edit));
   }
   if (!entryTables(entry).length) grid.append(el("span", { className: "fr-hint-text", textContent: "Aucune table décrite pour ce produit." }));
+  renderTableEditor(entry);
   updateTableCount(entry);
+}
+
+// Colonnes exportées et filtre attributaire d'une table (même règle que le plugin QGIS). Appliqué en direct ;
+// régler une table la coche. Les conditions sont combinées en ET, et en ET avec le filtre géographique.
+function renderTableEditor(entry) {
+  const box = entry.ui.tableEditor;
+  if (!box) return;
+  box.replaceChildren();
+  const table = entryTables(entry).find((t) => t.name === entry.editing);
+  if (!table) return;
+  const options = entry.tableOptions[table.name] || {};
+  const save = () => {
+    const clean = {};
+    if (options.attributes && options.attributes.length < Object.keys(table.attributes).length) clean.attributes = options.attributes;
+    if (options.conditions && options.conditions.length) clean.conditions = options.conditions;
+    if (Object.keys(clean).length) {
+      entry.tableOptions[table.name] = clean;
+      entry.checkedTables.add(table.name);
+    } else {
+      delete entry.tableOptions[table.name];
+    }
+    Object.assign(options, clean);
+    refreshRequest();
+  };
+  const rerender = () => { save(); renderTables(entry); };
+
+  // Colonnes
+  const kept = new Set(tableAttributes(table, options));
+  const columns = el("div", { className: "tables" });
+  for (const [name, pgType] of Object.entries(table.attributes)) {
+    const isGeom = name === table.geometryAttribute;
+    const { wrap, input } = dsfrChoice("checkbox", { text: name, checked: kept.has(name), hint: isGeom ? "géométrie, toujours exportée" : String(pgType) });
+    input.disabled = isGeom;
+    input.addEventListener("change", () => {
+      const current = new Set(tableAttributes(table, options));
+      if (input.checked) current.add(name);
+      else current.delete(name);
+      options.attributes = Object.keys(table.attributes).filter((a) => current.has(a));
+      if (options.attributes.length >= Object.keys(table.attributes).length) delete options.attributes;
+      rerender();
+    });
+    columns.append(wrap);
+  }
+  const allCols = el("button", { type: "button", className: "fr-btn fr-btn--secondary fr-btn--sm", textContent: "Toutes les colonnes" });
+  allCols.addEventListener("click", () => { delete options.attributes; rerender(); });
+  const noCols = el("button", { type: "button", className: "fr-btn fr-btn--secondary fr-btn--sm", textContent: "Aucune (sauf géométrie)" });
+  noCols.addEventListener("click", () => { options.attributes = []; rerender(); });
+
+  // Conditions
+  options.conditions = options.conditions || [];
+  const filterable = Object.entries(table.attributes).filter(([, t]) => operatorsFor(t).length);
+  const rows = el("div", {});
+  options.conditions.forEach((condition, index) => {
+    const colId = nextId("condCol");
+    const opId = nextId("condOp");
+    const valId = nextId("condVal");
+    const column = el("select", { id: colId, className: "fr-select" });
+    for (const [name] of filterable) column.append(el("option", { value: name, textContent: name }));
+    column.value = condition.column;
+    const operator = el("select", { id: opId, className: "fr-select" });
+    for (const op of operatorsFor(table.attributes[condition.column])) operator.append(el("option", { value: op, textContent: OPERATORS[op] }));
+    operator.value = condition.op;
+    const hints = { number: "nombre, ex. 12,5", date: "date, ex. 2024-01-31", boolean: "oui ou non", text: "texte" };
+    const value = el("input", {
+      id: valId, type: "text", className: "fr-input", value: condition.value || "",
+      placeholder: condition.op === "in" ? "valeurs séparées par des virgules" : hints[category(table.attributes[condition.column])] || "valeur",
+    });
+    value.hidden = NO_VALUE_OPERATORS.has(condition.op);
+    column.addEventListener("change", () => {
+      condition.column = column.value;
+      const ops = operatorsFor(table.attributes[condition.column]);
+      if (!ops.includes(condition.op)) condition.op = ops[0];
+      rerender();
+    });
+    operator.addEventListener("change", () => { condition.op = operator.value; rerender(); });
+    value.addEventListener("input", () => { condition.value = value.value; save(); showSql(); });
+    const remove = el("button", { type: "button", className: "fr-btn fr-btn--tertiary-no-outline fr-btn--sm fr-icon-delete-line fr-btn--icon-left", textContent: "Retirer" });
+    remove.addEventListener("click", () => { options.conditions.splice(index, 1); rerender(); });
+    const label = (id, text) => el("label", { className: "fr-label sr-only", htmlFor: id, textContent: `${text} (condition ${index + 1})` });
+    rows.append(el("div", { className: "fr-grid-row fr-grid-row--gutters fr-grid-row--middle fr-mb-1w" },
+      el("div", { className: "fr-col-12 fr-col-md-3" }, label(colId, "Attribut"), column),
+      el("div", { className: "fr-col-12 fr-col-md-3" }, label(opId, "Opérateur"), operator),
+      el("div", { className: "fr-col-12 fr-col-md-4" }, label(valId, "Valeur"), value),
+      el("div", { className: "fr-col-12 fr-col-md-2" }, remove)));
+  });
+  const add = el("button", { type: "button", className: "fr-btn fr-btn--secondary fr-btn--sm fr-icon-add-line fr-btn--icon-left", textContent: "Ajouter une condition" });
+  add.disabled = !filterable.length;
+  add.addEventListener("click", () => {
+    const [name, pgType] = filterable[0];
+    options.conditions.push({ column: name, op: operatorsFor(pgType)[0], value: "" });
+    rerender();
+  });
+  const sql = el("p", { className: "fr-text--sm fr-mb-1w mono", role: "status" });
+  const showSql = () => {
+    try {
+      const clause = tableAttributeFilter(table, options);
+      sql.textContent = clause ? `Filtre envoyé : ${clause}` : "Aucun filtre sur les valeurs.";
+      sql.classList.remove("fr-error-text");
+    } catch (error) {
+      sql.textContent = `À corriger : ${error.message}`;
+      sql.classList.add("fr-error-text");
+    }
+  };
+  showSql();
+
+  const title = el("h5", { className: "fr-h6 fr-mb-1w", tabIndex: -1, textContent: `Table « ${table.name} » : colonnes et filtre` });
+  box.append(
+    title,
+    el("p", { className: "fr-text--sm fr-text--bold fr-mb-0", textContent: "Colonnes à exporter" }),
+    columns,
+    el("ul", { className: "fr-btns-group fr-btns-group--sm fr-btns-group--inline-md" }, el("li", {}, allCols), el("li", {}, noCols)),
+    el("p", { className: "fr-text--sm fr-text--bold fr-mb-1w", textContent: "Filtre sur les valeurs (toutes les conditions doivent être vraies)" }),
+    rows, el("p", { className: "fr-mb-1w" }, add), sql,
+    el("p", { className: "fr-hint-text", textContent: "Ce filtre s'ajoute au filtre géographique. Pour combiner des conditions en OU, utilisez la modification du JSON à la main (étape 5)." }),
+  );
 }
 
 function updateTableCount(entry) {
@@ -536,7 +702,16 @@ const checkedTables = (entry) => entryTables(entry).filter((t) => entry.checkedT
 // on prorate le poids de toute la sélection.
 function otherBytes(entry, count) {
   const tables = checkedTables(entry);
-  const total = tables.reduce((n, t) => n + t.name.length + Object.keys(t.attributes).reduce((m, a) => m + a.length + 4, 0) + 40, 0) + 300;
+  const filterBytes = (t) => {
+    try {
+      return (tableAttributeFilter(t, entry.tableOptions[t.name]) || "").length;
+    } catch {
+      return 0;
+    }
+  };
+  const total = tables.reduce(
+    (n, t) => n + t.name.length + tableAttributes(t, entry.tableOptions[t.name]).reduce((m, a) => m + a.length + 4, 0) + 40 + filterBytes(t), 0,
+  ) + 300;
   return count !== undefined && tables.length ? Math.round((total * count) / tables.length) : total;
 }
 
@@ -579,7 +754,7 @@ function suggestBatches(entry) {
 // Corps de requête pour un sous-ensemble de tables (un lot).
 function bodyForTables(entry, tables) {
   const { extent } = extentForFilter(entry, tables.length);
-  const relations = buildRelations(tables, extent, [...state.predicates]);
+  const relations = buildRelations(tables, extent, [...state.predicates], entry.tableOptions);
   return buildBody(entry.process, entry.values, relations, state.extent ? state.extent.bbox : null);
 }
 
@@ -648,7 +823,13 @@ function refreshRequest() {
       const format = entry.values.format ? ` · ${entry.values.format}` : "";
       const srs = entry.values.srs ? ` · ${entry.values.srs}` : "";
       const filter = fit ? ` · filtre : ${describeFit(fit)}` : "";
-      entry.ui.summary.textContent = `${entry.checkedTables.size} table(s)${format}${srs} · requête de ${size}${filter}`;
+      const tables = checkedTables(entry);
+      const filtered = tables.filter((t) => ((entry.tableOptions[t.name] || {}).conditions || []).length).length;
+      const reduced = tables.filter((t) => entry.tableOptions[t.name] && entry.tableOptions[t.name].attributes).length;
+      const extras = [filtered && `${filtered} filtrée(s)`, reduced && `${reduced} à colonnes choisies`].filter(Boolean);
+      const zone = state.extent ? `${state.extent.label} · ` : "";
+      entry.ui.summary.textContent =
+        `${zone}${entry.checkedTables.size} table(s)${extras.length ? ` (${extras.join(", ")})` : ""}${format}${srs} · requête de ${size}${filter}`;
     }
     updateTableCount(entry);
   }
@@ -675,6 +856,7 @@ function refreshRequest() {
     tablesCount: entry ? entry.checkedTables.size : 0,
     hasRelationsField: entry ? entry.process.inputs.some((f) => f.id === "relations") : false,
     srsSupported: entry ? extentForFilter(entry).supported : true,
+    filterError: entry && !entry.jsonEdit ? optionsError(checkedTables(entry), entry.tableOptions) : "",
   });
   $("missing").replaceChildren(...state.missing.map((m) => el("li", { textContent: m })));
   // Mode JSON avancé : on laisse l'utilisateur lancer ce qu'il a écrit (seuls le jeton et le produit restent exigés).
@@ -711,6 +893,7 @@ $("splitBatches").addEventListener("change", () => {
 $("launch").addEventListener("click", async () => {
   const [entry] = state.selection.values();
   if (!entry || launching) return;
+  askNotificationPermission();
   let body;
   let rest = [];
   try {
@@ -910,14 +1093,49 @@ async function refreshJob(jobId, interactive = false) {
   if (!job) return;
   try {
     const fresh = await api.getJob(jobId);
+    const wasRunning = !isSuccessful(job.status) && !isFailed(job.status);
     job.status = fresh.status;
     job.message = fresh.message;
     saveJobs();
     renderJobs();
+    if (wasRunning && (isSuccessful(job.status) || isFailed(job.status))) notifyJobEnd(job);
   } catch (error) {
     if (interactive || (error instanceof ApiError && error.status === 401)) showError(error);
   }
 }
+
+// ------------------------------------------------------------------ Signal de fin de job
+// Une extraction dure souvent plusieurs minutes : l'utilisateur change d'onglet. À la fin, notification du
+// navigateur (si elle a été autorisée au lancement) et titre de l'onglet préfixé jusqu'au retour sur la page.
+const BASE_TITLE = document.title;
+let titleNotice = "";
+function askNotificationPermission() {
+  if (typeof Notification !== "undefined" && Notification.permission === "default") {
+    Notification.requestPermission().catch(() => { /* refus ou navigateur sans notifications : le titre suffit */ });
+  }
+}
+function notifyJobEnd(job) {
+  const ok = isSuccessful(job.status);
+  const text = ok ? `Extraction terminée : ${job.title}. Le résultat est téléchargeable.` : `Extraction en échec : ${job.title}.`;
+  if (document.hidden || !document.hasFocus()) {
+    titleNotice = ok ? "✓ Terminé — " : "✗ Échec — ";
+    document.title = titleNotice + BASE_TITLE;
+  }
+  if (typeof Notification !== "undefined" && Notification.permission === "granted" && document.hidden) {
+    try {
+      const notification = new Notification("Extraction Géoplateforme", { body: text, tag: job.jobId });
+      notification.onclick = () => { window.focus(); scrollToStep("stepJobs"); notification.close(); };
+    } catch { /* certains navigateurs mobiles refusent `new Notification` : le titre suffit */ }
+  }
+  $("jobsAnnounce").textContent = text;
+}
+const clearTitleNotice = () => {
+  if (!titleNotice) return;
+  titleNotice = "";
+  document.title = BASE_TITLE;
+};
+window.addEventListener("focus", clearTitleNotice);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) clearTitleNotice(); });
 
 async function cancelJob(job) {
   try {

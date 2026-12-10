@@ -18,6 +18,7 @@ from typing import Optional
 from qgis.core import Qgis, QgsProject
 from qgis.PyQt.QtCore import QCoreApplication, QTimer, pyqtSignal
 from qgis.PyQt.QtWidgets import (
+    QApplication,
     QDialog,
     QDialogButtonBox,
     QLabel,
@@ -166,6 +167,7 @@ class JobMonitorDialog(QDialog):
             result = self._client.get_job_results(self._job.job_id)
         except (ApiRequestError, JobFailedError) as exc:
             self._append_log(self.tr("Impossible de récupérer le résultat : {}").format(exc))
+            self._notify(False, self.tr("terminée, mais le résultat n'a pas pu être récupéré"))
             self._finish_as_closable()
             return
 
@@ -178,6 +180,7 @@ class JobMonitorDialog(QDialog):
                     "Aucun fichier de résultat renvoyé par l'API (voir le résumé : {})"
                 ).format(result.summary_href or "-")
             )
+            self._notify(False, self.tr("terminée, mais sans fichier de résultat"))
             self._finish_as_closable()
             return
 
@@ -191,6 +194,7 @@ class JobMonitorDialog(QDialog):
             )
         except (ApiRequestError, ConnectionError) as exc:
             self._append_log(self.tr("Échec du téléchargement : {}").format(exc))
+            self._notify(False, self.tr("terminée, mais le téléchargement a échoué"))
             self._finish_as_closable()
             return
 
@@ -225,8 +229,42 @@ class JobMonitorDialog(QDialog):
                 clip_crs=self._extent_crs,
             )
 
+        self._notify(
+            not all_empty,
+            self.tr("terminée, résultat vide (voir le rapport)")
+            if all_empty
+            else self.tr("terminée{} : {}").format(
+                self.tr(", couches ajoutées au projet") if self._add_to_project else "", self._downloaded_path
+            ),
+        )
         self.finished_ok.emit(self._downloaded_path)
         self._finish_as_closable()
+
+    def _notify(self, ok: bool, detail: str) -> None:
+        """Signale la fin du job même si l'utilisateur travaille ailleurs : barre de messages de QGIS
+        (avec un bouton pour rouvrir ce suivi) et clignotement de QGIS dans la barre des tâches."""
+        name = self._product_name or self._job.job_id
+        try:
+            from qgis.utils import iface
+        except ImportError:
+            iface = None
+        has_gui = iface is not None and iface.mainWindow() is not None
+        self.log(
+            message=self.tr("Extraction « {} » {}.").format(name, detail),
+            log_level=Qgis.MessageLevel.Success if ok else Qgis.MessageLevel.Warning,
+            push=has_gui,  # pas de barre de messages sans interface (tests, exécution sans fenêtre)
+            duration=15 if ok else 0,
+            button=has_gui,
+            button_text=self.tr("Voir le suivi"),
+            button_connect=self._bring_to_front,
+        )
+        if has_gui:
+            QApplication.alert(iface.mainWindow())
+
+    def _bring_to_front(self) -> None:
+        self.showNormal()
+        self.raise_()
+        self.activateWindow()
 
     def _append_generation_report(self, delivered: int, removed_layers: list[str]) -> bool:
         """Construit un petit rapport de génération (nombre de tables
@@ -299,6 +337,7 @@ class JobMonitorDialog(QDialog):
         self._append_log(
             self.tr("L'extraction a échoué (statut : {}).").format(self._job.status)
         )
+        self._notify(False, self.tr("en échec (statut : {})").format(self._job.status))
         self._finish_as_closable()
 
     def _continue_batches(self) -> None:

@@ -1,7 +1,6 @@
 from qgis.core import (
     QgsCoordinateReferenceSystem,
     QgsCoordinateTransform,
-    QgsDistanceArea,
     QgsGeometry,
     QgsPointXY,
     QgsProject,
@@ -11,7 +10,6 @@ from qgis.core import (
 from qgis.gui import QgsMapCanvas, QgsMapMouseEvent, QgsMapTool, QgsRubberBand
 from qgis.PyQt.QtCore import QCoreApplication, Qt, pyqtSignal
 from qgis.PyQt.QtGui import QColor
-from qgis.PyQt.QtWidgets import QMessageBox
 
 # project
 from gpf_extraction.core.constants import DEFAULT_WORKING_CRS
@@ -20,10 +18,10 @@ from gpf_extraction.core.constants import DEFAULT_WORKING_CRS
 class RectangleDrawTool(QgsMapTool):
     """Outil de dessin d'une emprise rectangulaire (BBox) sur le canevas.
 
-    Contrairement à la version historique du plugin (liée au WFS anonyme de
-    l'IGN), cet outil ne dépend plus d'une emprise maximale issue d'un
-    `GetCapabilities` : seule une taille excessive de la BBox déclenche un
-    avertissement (dégradation possible des performances côté service).
+    Repli du dialogue principal quand le composant natif `QgsExtentWidget`
+    n'est pas disponible. Aucun avertissement de taille : le poids réel de la
+    requête est déjà géré (contour ajusté, lots), et l'ancien message (en
+    anglais, seuil de 100 km²) n'aidait pas à décider.
     """
 
     signal = pyqtSignal()
@@ -136,22 +134,6 @@ class RectangleDrawTool(QgsMapTool):
                 )
 
             rectangle = QgsRectangle(self.start_point, self.end_point)
-
-            # If the drawn rectangle is too big, an error message appear
-            area = QgsDistanceArea()
-            ellipsoid = QgsCoordinateReferenceSystem(
-                self.target_crs
-            ).ellipsoidAcronym()
-            area.setEllipsoid(ellipsoid)
-            if area.measureArea(QgsGeometry().fromRect(rectangle)) > 100000000:
-                msg = QMessageBox()
-                msg.warning(
-                    None,
-                    self.tr("Warning"),
-                    self.tr(
-                        "Drawned rectangle is very large (degraded performances)"
-                    ),  # noqa: E501
-                )
 
             return rectangle
 
