@@ -22,8 +22,9 @@ qgisMinimumVersion=3.16
 qgisMaximumVersion=4.99
 
 # versioning
-version=3.7.0
+version=3.8.0
 changelog=
+    3.8.0 value filter conditions combined with AND or OR, in groups each with its own combination; QGIS expression tab (typed or built with QGIS's expression builder) translated into SQL, with clear refusal of what the service cannot run
     3.7.0 columns and value filter per table (attribute, operator, value, combined with AND to the spatial filter); extent from QGIS's extent widget (map, layer, draw, typed); extent follows the QGIS selection; extent actually sent shown on the map; projections listed with their name, project projection offered; error hints by HTTP status; end of job signalled (message bar, taskbar); one-line summary above OK; new Processing algorithm "Extraire depuis la Geoplateforme".
     3.4.7 selecting a commune, departement, region or preset in the administrative search now zooms the map to it in the background (dialog keeps focus) - an immediate visual check, handy for homonyms or to confirm a DOM/metropole preset before launching a long extraction. Fixed a real bug found while testing this live: zooming straight to the target's bounding box, reprojected into whatever CRS the canvas happens to use, produced nonsensical coordinates for an overseas departement when the canvas CRS is only defined for mainland France (e.g. Lambert-93) - now skipped silently in that case (checked via the CRS's own declared area of use) rather than sending the canvas somewhere meaningless; verified fixed for that exact combination, and unaffected for a canvas CRS valid everywhere (EPSG:4326) or an in-bounds mainland target.
 
