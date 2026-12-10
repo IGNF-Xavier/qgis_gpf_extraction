@@ -1,47 +1,370 @@
 {
-  "_comment": "Cas partagés par tests/unit/test_attribute_filter.py (plugin) et web/tests/attribute-filter.test.mjs (web) : les deux interfaces doivent produire exactement le même SQL.",
+  "_comment": "Cas partagés par tests/unit/test_attribute_filter.py (plugin) et web/tests/attribute-filter.test.mjs (web) : les deux interfaces doivent produire exactement le même SQL. `trees` : groupes ET/OU imbriqués (types communs dans `tree_types`).",
   "categories": [
-    ["integer", "number"],
-    ["numeric(10,2)", "number"],
-    ["double precision", "number"],
-    ["bigint", "number"],
-    ["boolean", "boolean"],
-    ["date", "date"],
-    ["timestamp without time zone", "date"],
-    ["character varying(255)", "text"],
-    ["text", "text"],
-    ["geometry(MultiPolygon,4326)", "geometry"]
+    [
+      "integer",
+      "number"
+    ],
+    [
+      "numeric(10,2)",
+      "number"
+    ],
+    [
+      "double precision",
+      "number"
+    ],
+    [
+      "bigint",
+      "number"
+    ],
+    [
+      "boolean",
+      "boolean"
+    ],
+    [
+      "date",
+      "date"
+    ],
+    [
+      "timestamp without time zone",
+      "date"
+    ],
+    [
+      "character varying(255)",
+      "text"
+    ],
+    [
+      "text",
+      "text"
+    ],
+    [
+      "geometry(MultiPolygon,4326)",
+      "geometry"
+    ]
   ],
   "conditions": [
-    { "column": "hauteur", "type": "double precision", "op": "gt", "value": "12,5", "sql": "hauteur > 12.5" },
-    { "column": "hauteur", "type": "double precision", "op": "le", "value": "-3", "sql": "hauteur <= -3" },
-    { "column": "hauteur", "type": "integer", "op": "eq", "value": "douze", "error": true },
-    { "column": "nature", "type": "character varying", "op": "eq", "value": "Église", "sql": "nature = 'Église'" },
-    { "column": "nom", "type": "text", "op": "eq", "value": "L'Haÿ-les-Roses", "sql": "nom = 'L''Haÿ-les-Roses'" },
-    { "column": "nom", "type": "text", "op": "contains", "value": "saint", "sql": "nom::text ILIKE '%saint%'" },
-    { "column": "nom", "type": "text", "op": "starts", "value": "100%_", "sql": "nom::text ILIKE '100\\%\\_%'" },
-    { "column": "nature", "type": "text", "op": "in", "value": "Église, Chapelle", "sql": "nature IN ('Église', 'Chapelle')" },
-    { "column": "nature", "type": "text", "op": "in", "value": "Tour, donjon; Château", "sql": "nature IN ('Tour, donjon', 'Château')" },
-    { "column": "code", "type": "integer", "op": "in", "value": "1, 2,3", "sql": "code IN (1, 2, 3)" },
-    { "column": "detruit", "type": "boolean", "op": "eq", "value": "non", "sql": "detruit = FALSE" },
-    { "column": "detruit", "type": "boolean", "op": "eq", "value": "peut-être", "error": true },
-    { "column": "date_creation", "type": "date", "op": "ge", "value": "2024-01-01", "sql": "date_creation >= '2024-01-01'" },
-    { "column": "nom", "type": "text", "op": "null", "value": "", "sql": "nom IS NULL" },
-    { "column": "nom", "type": "text", "op": "notnull", "value": "ignorée", "sql": "nom IS NOT NULL" },
-    { "column": "nom", "type": "text", "op": "eq", "value": "  ", "error": true },
-    { "column": "nom", "type": "text", "op": "gt", "value": "a", "error": true },
-    { "column": "geometrie", "type": "geometry(Point,2154)", "op": "null", "value": "", "error": true },
-    { "column": "Nom Usuel", "type": "text", "op": "eq", "value": "x", "sql": "\"Nom Usuel\" = 'x'" }
+    {
+      "column": "hauteur",
+      "type": "double precision",
+      "op": "gt",
+      "value": "12,5",
+      "sql": "hauteur > 12.5"
+    },
+    {
+      "column": "hauteur",
+      "type": "double precision",
+      "op": "le",
+      "value": "-3",
+      "sql": "hauteur <= -3"
+    },
+    {
+      "column": "hauteur",
+      "type": "integer",
+      "op": "eq",
+      "value": "douze",
+      "error": true
+    },
+    {
+      "column": "nature",
+      "type": "character varying",
+      "op": "eq",
+      "value": "Église",
+      "sql": "nature = 'Église'"
+    },
+    {
+      "column": "nom",
+      "type": "text",
+      "op": "eq",
+      "value": "L'Haÿ-les-Roses",
+      "sql": "nom = 'L''Haÿ-les-Roses'"
+    },
+    {
+      "column": "nom",
+      "type": "text",
+      "op": "contains",
+      "value": "saint",
+      "sql": "nom::text ILIKE '%saint%'"
+    },
+    {
+      "column": "nom",
+      "type": "text",
+      "op": "starts",
+      "value": "100%_",
+      "sql": "nom::text ILIKE '100\\%\\_%'"
+    },
+    {
+      "column": "nature",
+      "type": "text",
+      "op": "in",
+      "value": "Église, Chapelle",
+      "sql": "nature IN ('Église', 'Chapelle')"
+    },
+    {
+      "column": "nature",
+      "type": "text",
+      "op": "in",
+      "value": "Tour, donjon; Château",
+      "sql": "nature IN ('Tour, donjon', 'Château')"
+    },
+    {
+      "column": "code",
+      "type": "integer",
+      "op": "in",
+      "value": "1, 2,3",
+      "sql": "code IN (1, 2, 3)"
+    },
+    {
+      "column": "detruit",
+      "type": "boolean",
+      "op": "eq",
+      "value": "non",
+      "sql": "detruit = FALSE"
+    },
+    {
+      "column": "detruit",
+      "type": "boolean",
+      "op": "eq",
+      "value": "peut-être",
+      "error": true
+    },
+    {
+      "column": "date_creation",
+      "type": "date",
+      "op": "ge",
+      "value": "2024-01-01",
+      "sql": "date_creation >= '2024-01-01'"
+    },
+    {
+      "column": "nom",
+      "type": "text",
+      "op": "null",
+      "value": "",
+      "sql": "nom IS NULL"
+    },
+    {
+      "column": "nom",
+      "type": "text",
+      "op": "notnull",
+      "value": "ignorée",
+      "sql": "nom IS NOT NULL"
+    },
+    {
+      "column": "nom",
+      "type": "text",
+      "op": "eq",
+      "value": "  ",
+      "error": true
+    },
+    {
+      "column": "nom",
+      "type": "text",
+      "op": "gt",
+      "value": "a",
+      "error": true
+    },
+    {
+      "column": "geometrie",
+      "type": "geometry(Point,2154)",
+      "op": "null",
+      "value": "",
+      "error": true
+    },
+    {
+      "column": "Nom Usuel",
+      "type": "text",
+      "op": "eq",
+      "value": "x",
+      "sql": "\"Nom Usuel\" = 'x'"
+    }
   ],
   "combine": [
-    { "clauses": [], "sql": null },
-    { "clauses": ["a = 1"], "sql": "a = 1" },
-    { "clauses": ["a = 1", "b IS NULL"], "sql": "(a = 1) AND (b IS NULL)" }
+    {
+      "clauses": [],
+      "sql": null
+    },
+    {
+      "clauses": [
+        "a = 1"
+      ],
+      "sql": "a = 1"
+    },
+    {
+      "clauses": [
+        "a = 1",
+        "b IS NULL"
+      ],
+      "sql": "(a = 1) AND (b IS NULL)"
+    }
   ],
   "merge": [
-    { "spatial": "ST_Intersects(g, x)", "attribute": null, "sql": "ST_Intersects(g, x)" },
-    { "spatial": null, "attribute": "a = 1", "sql": "a = 1" },
-    { "spatial": "ST_Intersects(g, x)", "attribute": "a = 1", "sql": "(ST_Intersects(g, x)) AND (a = 1)" },
-    { "spatial": null, "attribute": null, "sql": null }
+    {
+      "spatial": "ST_Intersects(g, x)",
+      "attribute": null,
+      "sql": "ST_Intersects(g, x)"
+    },
+    {
+      "spatial": null,
+      "attribute": "a = 1",
+      "sql": "a = 1"
+    },
+    {
+      "spatial": "ST_Intersects(g, x)",
+      "attribute": "a = 1",
+      "sql": "(ST_Intersects(g, x)) AND (a = 1)"
+    },
+    {
+      "spatial": null,
+      "attribute": null,
+      "sql": null
+    }
+  ],
+  "tree_types": {
+    "hauteur": "double precision",
+    "nature": "text",
+    "etat": "text",
+    "nom": "text"
+  },
+  "trees": [
+    {
+      "match": "or",
+      "items": [
+        {
+          "column": "hauteur",
+          "op": "gt",
+          "value": "10"
+        },
+        {
+          "column": "nature",
+          "op": "eq",
+          "value": "Église"
+        }
+      ],
+      "sql": "(hauteur > 10) OR (nature = 'Église')"
+    },
+    {
+      "match": "and",
+      "items": [
+        {
+          "match": "or",
+          "items": [
+            {
+              "column": "hauteur",
+              "op": "gt",
+              "value": "10"
+            },
+            {
+              "column": "nature",
+              "op": "starts",
+              "value": "Égl"
+            }
+          ]
+        },
+        {
+          "column": "etat",
+          "op": "in",
+          "value": "En service, En projet"
+        }
+      ],
+      "sql": "((hauteur > 10) OR (nature::text ILIKE 'Égl%')) AND (etat IN ('En service', 'En projet'))"
+    },
+    {
+      "match": "or",
+      "items": [
+        {
+          "match": "and",
+          "items": [
+            {
+              "column": "hauteur",
+              "op": "ge",
+              "value": "3"
+            },
+            {
+              "column": "nom",
+              "op": "notnull",
+              "value": ""
+            }
+          ]
+        },
+        {
+          "match": "and",
+          "items": [
+            {
+              "column": "nature",
+              "op": "eq",
+              "value": "Tour"
+            },
+            {
+              "column": "hauteur",
+              "op": "lt",
+              "value": "50"
+            }
+          ]
+        }
+      ],
+      "sql": "((hauteur >= 3) AND (nom IS NOT NULL)) OR ((nature = 'Tour') AND (hauteur < 50))"
+    },
+    {
+      "match": "and",
+      "items": [
+        {
+          "match": "or",
+          "items": [
+            {
+              "column": "nom",
+              "op": "null",
+              "value": ""
+            }
+          ]
+        }
+      ],
+      "sql": "nom IS NULL"
+    },
+    {
+      "match": "and",
+      "items": [
+        {
+          "match": "or",
+          "items": []
+        },
+        {
+          "column": "hauteur",
+          "op": "ge",
+          "value": "3"
+        }
+      ],
+      "sql": "hauteur >= 3"
+    },
+    {
+      "match": "and",
+      "items": [
+        {
+          "match": "or",
+          "items": [
+            {
+              "column": "hauteur",
+              "op": "gt",
+              "value": "x"
+            }
+          ]
+        }
+      ],
+      "error": true
+    },
+    {
+      "match": "xor",
+      "items": [
+        {
+          "column": "hauteur",
+          "op": "gt",
+          "value": "1"
+        },
+        {
+          "column": "hauteur",
+          "op": "lt",
+          "value": "2"
+        }
+      ],
+      "error": true
+    }
   ]
 }

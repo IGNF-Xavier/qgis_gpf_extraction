@@ -56,11 +56,46 @@ class TestGuiSmoke(unittest.TestCase):
         self.assertTrue(dlg.button_box.button(QDialogButtonBox.StandardButton.Ok).isEnabled())
         self.assertIn("hauteur > 10", dlg.lbl_preview.text())
         self.assertEqual(dlg.get_options(), {"attributes": ["hauteur", "geometrie"], "conditions": options["conditions"]})
-        dlg._rows[0].txt_value.setText("haut")
+        row = dlg.conditions.children_widgets[0]
+        row.txt_value.setText("haut")
         self.assertFalse(dlg.button_box.button(QDialogButtonBox.StandardButton.Ok).isEnabled())
-        dlg._remove_row(dlg._rows[0])
+        dlg.conditions.remove(row)
         dlg._set_all_columns(Qt.CheckState.Checked)
         self.assertEqual(dlg.get_options(), {})
+
+    def test_table_options_groups(self):
+        """(hauteur > 10 OU cleabs commence par BAT) ET hauteur < 50, aller-retour par le dialogue."""
+        from gpf_extraction.gui.dlg_table_options import TableOptionsDialog
+
+        group = {"match": "or", "items": [{"column": "hauteur", "op": "gt", "value": "10"},
+                                          {"column": "cleabs", "op": "starts", "value": "BAT"}]}
+        options = {"conditions": [group, {"column": "hauteur", "op": "lt", "value": "50"}]}
+        dlg = TableOptionsDialog(TABLE, options)
+        self.assertEqual(dlg.get_options(), options)
+        self.assertIn("((hauteur > 10) OR (cleabs::text ILIKE 'BAT%')) AND (hauteur < 50)", dlg.lbl_preview.text())
+        dlg.conditions.cmb_match.setCurrentIndex(dlg.conditions.cmb_match.findData("or"))
+        self.assertEqual(dlg.get_options()["match"], "or")
+        dlg.conditions.add({"match": "and", "items": [None]})
+        self.assertEqual(len(dlg.get_options()["conditions"]), 3)
+        frame = dlg.conditions.children_widgets[0]
+        dlg.conditions.remove(frame)
+        self.assertEqual(len(dlg.get_options()["conditions"]), 2)
+
+    def test_table_options_expression(self):
+        from gpf_extraction.gui.dlg_table_options import TAB_EXPRESSION, TableOptionsDialog, fields_layer
+
+        layer = fields_layer(TABLE)
+        self.assertTrue(layer.isValid())
+        self.assertEqual(layer.fields().names(), ["cleabs", "hauteur"])  # pas la géométrie
+
+        dlg = TableOptionsDialog(TABLE, {"expression": "\"hauteur\" > 10 OR \"cleabs\" LIKE 'BAT%'"})
+        self.assertEqual(dlg.tabs.currentIndex(), TAB_EXPRESSION)
+        self.assertIn("(hauteur > 10) OR (cleabs LIKE 'BAT%')", dlg.lbl_preview.text())
+        self.assertEqual(dlg.get_options(), {"expression": "\"hauteur\" > 10 OR \"cleabs\" LIKE 'BAT%'"})
+        dlg.set_expression("$area > 10")
+        self.assertFalse(dlg.button_box.button(QDialogButtonBox.StandardButton.Ok).isEnabled())
+        self.assertIn("non prise en charge", dlg.lbl_preview.text())
+        self.assertTrue(dlg.btn_builder.isEnabled())
 
     def test_relations_widget_options(self):
         from gpf_extraction.gui.wdg_relations_builder import RelationsBuilderWidget

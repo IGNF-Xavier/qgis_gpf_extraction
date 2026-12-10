@@ -58,7 +58,8 @@ export function tableFilter(table, extent, predicates) {
   return clauses.length === 1 ? clauses[0] : `(${clauses.join(" OR ")})`;
 }
 
-// Options d'une table (facultatives) : { attributes: [noms] | null, conditions: [{ column, op, value }] }.
+// Options d'une table (facultatives) : { attributes: [noms] | null, conditions: [condition | groupe], match: "and" | "or" }
+// (conditions et groupes : voir attribute-filter.js).
 // `attributes` absent = toutes les colonnes ; la colonne géométrique est toujours gardée (filtre spatial,
 // chargement dans un SIG). Même règle que `gpf_extraction/core/relations.py`.
 export function tableAttributes(table, options) {
@@ -72,7 +73,7 @@ export function tableAttributes(table, options) {
 // Clause du filtre attributaire de la table, ou null. Lève une Error si une condition est invalide.
 export function tableAttributeFilter(table, options) {
   const conditions = (options && options.conditions) || [];
-  return conditions.length ? conditionsSql(conditions, table.attributes) : null;
+  return conditions.length ? conditionsSql(conditions, table.attributes, (options && options.match) || "and") : null;
 }
 
 // Premier filtre attributaire invalide parmi ces tables (message), ou "".

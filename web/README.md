@@ -18,8 +18,8 @@ Publiée par GitHub Pages : <https://ignf-xavier.github.io/qgis_gpf_extraction/>
   multiples combinés en OU, projection de sortie (affichée avec son nom, ex. « EPSG:2154 — RGF93 v1 /
   Lambert-93 »), format, fusion en un seul fichier, durée de rétention.
 - **Colonnes et filtre par table** : colonnes exportées au choix (toutes par défaut, géométrie toujours
-  gardée) et conditions « attribut, opérateur, valeur » combinées en ET au filtre géographique, avec le
-  SQL envoyé affiché ; une condition invalide bloque le lancement avec son motif. Même règle que le plugin
+  gardée) et conditions « attribut, opérateur, valeur » combinées en ET ou en OU, regroupables (un groupe a
+  sa propre combinaison), le tout en ET avec le filtre géographique ; le SQL envoyé est affiché ; une condition invalide bloque le lancement avec son motif. Même règle que le plugin
   (`web/js/attribute-filter.js` et `gpf_extraction/core/attribute_filter.py`, testés sur les mêmes cas).
 - **Requête** : le corps JSON est affiché (modifiable en mode avancé), copiable en JSON ou en `curl`.
   Le filtre spatial utilise le contour, exprimé dans la projection *native* de la donnée

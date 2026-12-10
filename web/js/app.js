@@ -7,7 +7,7 @@ import {
   DEFAULT_PREDICATES, PREDICATE_SQL, buildBody, buildRelations, curlCommand, extentExpression, initialValue,
   isMultilayerFormat, missingForLaunch, optionsError, preferredEnumValue, tableAttributeFilter, tableAttributes,
 } from "./builder.js";
-import { NO_VALUE_OPERATORS, OPERATORS, category, operatorsFor } from "./attribute-filter.js";
+import { MATCHES, NO_VALUE_OPERATORS, OPERATORS, category, countConditions, isGroup, operatorsFor } from "./attribute-filter.js";
 import {
   API_BASE, BYTES_PER_VERTEX, FILTER_BUDGET_BYTES, FILTER_WRAPPER_BYTES, GEOMETRY_ENCODING, MIN_FILTER_BYTES, POLL_INTERVAL_MS, REPO_URL, WEB_VERSION,
 } from "./config.js";
@@ -520,7 +520,7 @@ function optionsNote(table, options) {
   const kept = tableAttributes(table, options).length;
   const total = Object.keys(table.attributes).length;
   if (kept < total) notes.push(`${kept}/${total} colonnes`);
-  const conditions = ((options && options.conditions) || []).length;
+  const conditions = countConditions(options && options.conditions);
   if (conditions) notes.push(`${conditions} condition${conditions > 1 ? "s" : ""}`);
   return notes.join(" · ");
 }
@@ -557,7 +557,8 @@ function renderTables(entry) {
 }
 
 // Colonnes exportées et filtre attributaire d'une table (même règle que le plugin QGIS). Appliqué en direct ;
-// régler une table la coche. Les conditions sont combinées en ET, et en ET avec le filtre géographique.
+// régler une table la coche. Les conditions sont combinées en ET ou en OU, regroupables (un niveau de groupes),
+// et le tout en ET avec le filtre géographique.
 function renderTableEditor(entry) {
   const box = entry.ui.tableEditor;
   if (!box) return;
@@ -568,7 +569,10 @@ function renderTableEditor(entry) {
   const save = () => {
     const clean = {};
     if (options.attributes && options.attributes.length < Object.keys(table.attributes).length) clean.attributes = options.attributes;
-    if (options.conditions && options.conditions.length) clean.conditions = options.conditions;
+    if (options.conditions && options.conditions.length) {
+      clean.conditions = options.conditions;
+      if (options.match && options.match !== "and") clean.match = options.match;
+    }
     if (Object.keys(clean).length) {
       entry.tableOptions[table.name] = clean;
       entry.checkedTables.add(table.name);
@@ -602,11 +606,14 @@ function renderTableEditor(entry) {
   const noCols = el("button", { type: "button", className: "fr-btn fr-btn--secondary fr-btn--sm", textContent: "Aucune (sauf géométrie)" });
   noCols.addEventListener("click", () => { options.attributes = []; rerender(); });
 
-  // Conditions
+  // Conditions et groupes
   options.conditions = options.conditions || [];
   const filterable = Object.entries(table.attributes).filter(([, t]) => operatorsFor(t).length);
-  const rows = el("div", {});
-  options.conditions.forEach((condition, index) => {
+  const hints = { number: "nombre, ex. 12,5", date: "date, ex. 2024-01-31", boolean: "oui ou non", text: "texte" };
+  const newCondition = () => ({ column: filterable[0][0], op: operatorsFor(filterable[0][1])[0], value: "" });
+  let counter = 0;
+  const conditionRow = (list, condition, index) => {
+    const number = ++counter;
     const colId = nextId("condCol");
     const opId = nextId("condOp");
     const valId = nextId("condVal");
@@ -616,7 +623,6 @@ function renderTableEditor(entry) {
     const operator = el("select", { id: opId, className: "fr-select" });
     for (const op of operatorsFor(table.attributes[condition.column])) operator.append(el("option", { value: op, textContent: OPERATORS[op] }));
     operator.value = condition.op;
-    const hints = { number: "nombre, ex. 12,5", date: "date, ex. 2024-01-31", boolean: "oui ou non", text: "texte" };
     const value = el("input", {
       id: valId, type: "text", className: "fr-input", value: condition.value || "",
       placeholder: condition.op === "in" ? "valeurs séparées par des virgules" : hints[category(table.attributes[condition.column])] || "valeur",
@@ -631,21 +637,56 @@ function renderTableEditor(entry) {
     operator.addEventListener("change", () => { condition.op = operator.value; rerender(); });
     value.addEventListener("input", () => { condition.value = value.value; save(); showSql(); });
     const remove = el("button", { type: "button", className: "fr-btn fr-btn--tertiary-no-outline fr-btn--sm fr-icon-delete-line fr-btn--icon-left", textContent: "Retirer" });
-    remove.addEventListener("click", () => { options.conditions.splice(index, 1); rerender(); });
-    const label = (id, text) => el("label", { className: "fr-label sr-only", htmlFor: id, textContent: `${text} (condition ${index + 1})` });
-    rows.append(el("div", { className: "fr-grid-row fr-grid-row--gutters fr-grid-row--middle fr-mb-1w" },
+    remove.addEventListener("click", () => { list.splice(index, 1); rerender(); });
+    const label = (id, text) => el("label", { className: "fr-label sr-only", htmlFor: id, textContent: `${text} (condition ${number})` });
+    return el("div", { className: "fr-grid-row fr-grid-row--gutters fr-grid-row--middle fr-mb-1w" },
       el("div", { className: "fr-col-12 fr-col-md-3" }, label(colId, "Attribut"), column),
       el("div", { className: "fr-col-12 fr-col-md-3" }, label(opId, "Opérateur"), operator),
       el("div", { className: "fr-col-12 fr-col-md-4" }, label(valId, "Valeur"), value),
-      el("div", { className: "fr-col-12 fr-col-md-2" }, remove)));
-  });
-  const add = el("button", { type: "button", className: "fr-btn fr-btn--secondary fr-btn--sm fr-icon-add-line fr-btn--icon-left", textContent: "Ajouter une condition" });
-  add.disabled = !filterable.length;
-  add.addEventListener("click", () => {
-    const [name, pgType] = filterable[0];
-    options.conditions.push({ column: name, op: operatorsFor(pgType)[0], value: "" });
-    rerender();
-  });
+      el("div", { className: "fr-col-12 fr-col-md-2" }, remove));
+  };
+  // Liste de conditions (`holder.match` : ET / OU). Au premier niveau, elle peut contenir des groupes.
+  const conditionList = (list, holder, depth, onRemoveGroup) => {
+    const matchId = nextId("condMatch");
+    const match = el("select", { id: matchId, className: "fr-select cond-match" });
+    for (const [key, text] of Object.entries(MATCHES)) match.append(el("option", { value: key, textContent: text }));
+    match.value = holder.match || "and";
+    match.addEventListener("change", () => { holder.match = match.value; rerender(); });
+    const header = el("div", { className: "cond-header fr-mb-1w" },
+      el("label", { className: "fr-label", htmlFor: matchId, textContent: depth ? "Groupe : garder si" : "Garder les entités qui vérifient" }), match);
+    if (onRemoveGroup) {
+      const removeGroup = el("button", { type: "button", className: "fr-btn fr-btn--tertiary-no-outline fr-btn--sm fr-icon-delete-line fr-btn--icon-left", textContent: "Retirer le groupe" });
+      removeGroup.addEventListener("click", onRemoveGroup);
+      header.append(removeGroup);
+    }
+    const body = el("div", { className: depth ? "cond-group" : "" }, header);
+    list.forEach((item, index) => {
+      if (isGroup(item) && depth === 0) {
+        body.append(conditionList(item.items, item, depth + 1, () => { list.splice(index, 1); rerender(); }));
+      } else if (!isGroup(item)) {
+        body.append(conditionRow(list, item, index));
+      }
+    });
+    const add = el("button", { type: "button", className: "fr-btn fr-btn--secondary fr-btn--sm fr-icon-add-line fr-btn--icon-left", textContent: "Ajouter une condition" });
+    add.disabled = !filterable.length;
+    add.addEventListener("click", () => { list.push(newCondition()); rerender(); });
+    const buttons = el("div", { className: "cond-buttons fr-mb-1w" }, add);
+    if (depth === 0) {
+      const addGroup = el("button", {
+        type: "button", className: "fr-btn fr-btn--secondary fr-btn--sm fr-icon-add-line fr-btn--icon-left", textContent: "Ajouter un groupe",
+        title: "Un groupe a sa propre combinaison : par exemple (A ou B) et C",
+      });
+      addGroup.disabled = !filterable.length;
+      addGroup.addEventListener("click", () => {
+        list.push({ match: (holder.match || "and") === "and" ? "or" : "and", items: [newCondition()] });
+        rerender();
+      });
+      buttons.append(addGroup);
+    }
+    body.append(buttons);
+    return body;
+  };
+  const rows = conditionList(options.conditions, options, 0, null);
   const sql = el("p", { className: "fr-text--sm fr-mb-1w mono", role: "status" });
   const showSql = () => {
     try {
@@ -665,9 +706,9 @@ function renderTableEditor(entry) {
     el("p", { className: "fr-text--sm fr-text--bold fr-mb-0", textContent: "Colonnes à exporter" }),
     columns,
     el("ul", { className: "fr-btns-group fr-btns-group--sm fr-btns-group--inline-md" }, el("li", {}, allCols), el("li", {}, noCols)),
-    el("p", { className: "fr-text--sm fr-text--bold fr-mb-1w", textContent: "Filtre sur les valeurs (toutes les conditions doivent être vraies)" }),
-    rows, el("p", { className: "fr-mb-1w" }, add), sql,
-    el("p", { className: "fr-hint-text", textContent: "Ce filtre s'ajoute au filtre géographique. Pour combiner des conditions en OU, utilisez la modification du JSON à la main (étape 5)." }),
+    el("p", { className: "fr-text--sm fr-text--bold fr-mb-1w", textContent: "Filtre sur les valeurs" }),
+    rows, sql,
+    el("p", { className: "fr-hint-text", textContent: "Ce filtre s'ajoute au filtre géographique. Un groupe a sa propre combinaison : par exemple « hauteur > 10 ou nature = Église », et « état = En service »." }),
   );
 }
 
@@ -824,7 +865,7 @@ function refreshRequest() {
       const srs = entry.values.srs ? ` · ${entry.values.srs}` : "";
       const filter = fit ? ` · filtre : ${describeFit(fit)}` : "";
       const tables = checkedTables(entry);
-      const filtered = tables.filter((t) => ((entry.tableOptions[t.name] || {}).conditions || []).length).length;
+      const filtered = tables.filter((t) => countConditions((entry.tableOptions[t.name] || {}).conditions)).length;
       const reduced = tables.filter((t) => entry.tableOptions[t.name] && entry.tableOptions[t.name].attributes).length;
       const extras = [filtered && `${filtered} filtrée(s)`, reduced && `${reduced} à colonnes choisies`].filter(Boolean);
       const zone = state.extent ? `${state.extent.label} · ` : "";

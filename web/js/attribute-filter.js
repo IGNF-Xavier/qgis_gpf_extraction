@@ -1,5 +1,7 @@
-// Filtre attributaire simple d'une table : conditions « attribut, opérateur, valeur » combinées en ET,
-// traduites en clause SQL pour `relations.<table>.filters`. Même règle que
+// Filtre attributaire simple d'une table : conditions « attribut, opérateur, valeur » regroupables (ET / OU),
+// traduites en clause SQL pour `relations.<table>.filters`. Modèle : une liste d'éléments combinés selon `match`
+// (« and » : toutes vraies, « or » : au moins une) ; un élément est une condition { column, op, value } ou un
+// groupe { match, items } (même forme, imbriquable). Même règle que
 // `gpf_extraction/core/attribute_filter.py` : les deux suites de tests jouent
 // `tests/fixtures/attribute_filter_cases.json`.
 //
@@ -101,30 +103,42 @@ export function buildCondition(column, pgType, operator, value = "") {
   return `${col} ${SQL_COMPARISON[operator]} ${literal(text, cat)}`;
 }
 
-export function combineConditions(clauses) {
+export const MATCHES = { and: "toutes les conditions (ET)", or: "au moins une condition (OU)" };
+
+export function combineConditions(clauses, match = "and") {
+  if (!(match in MATCHES)) throw new Error(`combinaison « ${match} » inconnue`);
   const kept = clauses.filter(Boolean);
   if (!kept.length) return null;
   if (kept.length === 1) return kept[0];
-  return kept.map((c) => `(${c})`).join(" AND ");
+  return kept.map((c) => `(${c})`).join(match === "or" ? " OR " : " AND ");
 }
+
+export const isGroup = (item) => Boolean(item) && typeof item === "object" && Array.isArray(item.items);
+
+export const countConditions = (items) =>
+  (items || []).reduce((n, item) => n + (isGroup(item) ? countConditions(item.items) : 1), 0);
 
 export function mergeFilters(spatial, attribute) {
   if (spatial && attribute) return `(${spatial}) AND (${attribute})`;
   return spatial || attribute || null;
 }
 
-// Clause d'une liste de conditions { column, op, value } (types : { colonne: type_pg }).
-// Lève une Error au premier problème, avec le nom de la colonne en tête du message.
-export function conditionsSql(conditions, attributeTypes) {
+// Clause d'une liste de conditions et de groupes (types : { colonne: type_pg }). Un groupe vide est ignoré ; un
+// groupe d'une seule condition vaut cette condition. Lève une Error au premier problème, colonne en tête du message.
+export function conditionsSql(conditions, attributeTypes, match = "and") {
   const clauses = [];
-  for (const condition of conditions) {
-    const column = condition.column || "";
+  for (const item of conditions) {
+    if (isGroup(item)) {
+      clauses.push(conditionsSql(item.items, attributeTypes, item.match || "and"));
+      continue;
+    }
+    const column = item.column || "";
     if (!(column in attributeTypes)) throw new Error(`colonne « ${column} » inconnue`);
     try {
-      clauses.push(buildCondition(column, attributeTypes[column], condition.op || "", condition.value || ""));
+      clauses.push(buildCondition(column, attributeTypes[column], item.op || "", item.value || ""));
     } catch (error) {
       throw new Error(`${column} : ${error.message}`);
     }
   }
-  return combineConditions(clauses);
+  return combineConditions(clauses, match);
 }

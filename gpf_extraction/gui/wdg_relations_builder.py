@@ -41,6 +41,7 @@ from qgis.PyQt.QtWidgets import (
     QWidget,
 )
 
+from gpf_extraction.core.attribute_filter import count_conditions
 from gpf_extraction.core.extent_fit import FIT_AUTO, ExtentFit
 from gpf_extraction.core.job_batch import plan_batches, split_evenly
 from gpf_extraction.core.models import StoredDataTable
@@ -57,6 +58,11 @@ from gpf_extraction.core.relations import (
 )
 
 __all__ = ["DEFAULT_PREDICATES", "PREDICATE_SQL", "RelationsBuilderWidget"]
+
+
+def _has_filter(options) -> bool:
+    options = options or {}
+    return bool((options.get("expression") or "").strip() or options.get("conditions"))
 
 
 class RelationsBuilderWidget(QWidget):
@@ -82,7 +88,7 @@ class RelationsBuilderWidget(QWidget):
         self._fit_fingerprint: Optional[int] = None
         #: Si renseigné, `get_value` ne renvoie que ces tables (un lot d'une extraction découpée).
         self._table_subset: Optional[set] = None
-        #: Colonnes et filtre attributaire choisis par table : {nom: {"attributes": [...] | None, "conditions": [...]}}.
+        #: Colonnes et filtre attributaire choisis par table : {nom: {"attributes", "conditions", "match", "expression"}}.
         self._table_options: dict = {}
 
         layout = QVBoxLayout(self)
@@ -254,7 +260,7 @@ class RelationsBuilderWidget(QWidget):
     def summary(self) -> dict:
         """Résumé de la sélection : tables cochées, dont filtrées, dont à colonnes réduites."""
         tables = self._all_checked_tables()
-        filtered = sum(1 for t in tables if (self._table_options.get(t.name) or {}).get("conditions"))
+        filtered = sum(1 for t in tables if _has_filter(self._table_options.get(t.name)))
         reduced = sum(
             1 for t in tables if len(table_attributes(t, self._table_options.get(t.name))) < len(t.attributes)
         )
@@ -318,9 +324,12 @@ class RelationsBuilderWidget(QWidget):
         kept = len(table_attributes(table, options))
         if kept < len(table.attributes):
             notes.append(self.tr("{}/{} colonnes").format(kept, len(table.attributes)))
-        conditions = len(options.get("conditions") or [])
-        if conditions:
-            notes.append(self.tr("{} condition(s)").format(conditions))
+        if (options.get("expression") or "").strip():
+            notes.append(self.tr("expression QGIS"))
+        else:
+            conditions = count_conditions(options.get("conditions") or [])
+            if conditions:
+                notes.append(self.tr("{} condition(s)").format(conditions))
         item.setText(f"{table.name} — {' · '.join(notes)}" if notes else table.name)
         tooltip = self.tr("{} colonne(s){}").format(
             len(table.attributes), "" if table.geometry_attribute else self.tr(" — sans géométrie")

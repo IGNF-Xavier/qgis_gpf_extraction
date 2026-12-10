@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
-  buildCondition, category, combineConditions, conditionsSql, mergeFilters, operatorsFor,
+  buildCondition, category, combineConditions, conditionsSql, countConditions, mergeFilters, operatorsFor,
 } from "../js/attribute-filter.js";
 
 // Cas partagés avec le plugin QGIS (tests/unit/test_attribute_filter.py) : même SQL des deux côtés.
@@ -22,6 +22,14 @@ test("conditions : même SQL que le plugin", () => {
 test("combinaison en ET et fusion avec le filtre spatial", () => {
   for (const c of CASES.combine) assert.equal(combineConditions(c.clauses), c.sql);
   for (const c of CASES.merge) assert.equal(mergeFilters(c.spatial, c.attribute), c.sql);
+});
+
+test("groupes ET/OU : même SQL que le plugin", () => {
+  for (const c of CASES.trees) {
+    if (c.error) assert.throws(() => conditionsSql(c.items, CASES.tree_types, c.match), Error, JSON.stringify(c));
+    else assert.equal(conditionsSql(c.items, CASES.tree_types, c.match), c.sql, JSON.stringify(c));
+  }
+  assert.equal(countConditions(CASES.trees[2].items), 4);
 });
 
 test("opérateurs selon le type", () => {

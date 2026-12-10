@@ -8,7 +8,8 @@ Forme attendue par le service, par table :
 
     {"nom_table": {"attributes": ["col1", ...], "filters": "<clause WHERE PostGIS>"}}
 
-Options d'une table (facultatives) : `{"attributes": [noms] | None, "conditions": [{column, op, value}]}`.
+Options d'une table (facultatives) : `{"attributes": [noms] | None, "conditions": [condition | groupe],
+"match": "and" | "or", "expression": "<expression QGIS>"}` (voir `core/attribute_filter.py`).
 `attributes` à None = toutes les colonnes ; la colonne géométrique est toujours gardée (le filtre
 spatial et le chargement dans QGIS en ont besoin).
 """
@@ -57,12 +58,19 @@ def table_attributes(table: StoredDataTable, options: Optional[dict] = None) -> 
 
 
 def table_attribute_filter(table: StoredDataTable, options: Optional[dict] = None) -> Optional[str]:
-    """Clause du filtre attributaire de la table, ou None.
+    """Clause du filtre attributaire de la table, ou None : expression QGIS traduite (`expression`) si
+    elle est renseignée, sinon conditions et groupes combinés selon `match` (ET par défaut).
 
-    :raises ValueError: condition incomplète ou invalide.
+    :raises ValueError: condition incomplète ou invalide, expression non traduisible.
     """
-    conditions = (options or {}).get("conditions") or []
-    return conditions_sql(conditions, table.attributes) if conditions else None
+    options = options or {}
+    expression = (options.get("expression") or "").strip()
+    if expression:
+        from gpf_extraction.core.expression_sql import expression_to_sql
+
+        return expression_to_sql(expression, table.attributes)
+    conditions = options.get("conditions") or []
+    return conditions_sql(conditions, table.attributes, options.get("match", "and")) if conditions else None
 
 
 def other_bytes(tables: list, options_by_table: Optional[dict] = None, count: Optional[int] = None) -> int:

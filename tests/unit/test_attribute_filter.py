@@ -11,6 +11,7 @@ from gpf_extraction.core.attribute_filter import (
     category,
     combine_conditions,
     conditions_sql,
+    count_conditions,
     merge_filters,
     operators_for,
 )
@@ -40,6 +41,16 @@ class TestAttributeFilter(unittest.TestCase):
             self.assertEqual(combine_conditions(case["clauses"]), case["sql"])
         for case in CASES["merge"]:
             self.assertEqual(merge_filters(case["spatial"], case["attribute"]), case["sql"])
+
+    def test_trees(self):
+        for case in CASES["trees"]:
+            with self.subTest(case=case):
+                if case.get("error"):
+                    with self.assertRaises(ValueError):
+                        conditions_sql(case["items"], CASES["tree_types"], case["match"])
+                else:
+                    self.assertEqual(conditions_sql(case["items"], CASES["tree_types"], case["match"]), case["sql"])
+        self.assertEqual(count_conditions(CASES["trees"][2]["items"]), 4)
 
     def test_operators_for_geometry_is_empty(self):
         self.assertEqual(operators_for("geometry(Point,2154)"), [])

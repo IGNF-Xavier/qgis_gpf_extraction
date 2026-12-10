@@ -30,6 +30,17 @@ test("filtre attributaire combiné en ET au filtre spatial (même SQL que le plu
   });
 });
 
+test("groupe OU dans la requête : (spatial) AND ((A OR B) AND C)", () => {
+  const group = { match: "or", items: [{ column: "hauteur", op: "gt", value: "10" }, { column: "cleabs", op: "starts", value: "BAT" }] };
+  const options = { batiment: { conditions: [group, { column: "hauteur", op: "lt", value: "50" }] } };
+  assert.equal(
+    buildRelations([BATIMENT], EXTENT, ["Intersects"], options).batiment.filters,
+    `(ST_Intersects(geometrie, ${ENVELOPE})) AND (((hauteur > 10) OR (cleabs::text ILIKE 'BAT%')) AND (hauteur < 50))`,
+  );
+  options.batiment.match = "or";
+  assert.match(buildRelations([BATIMENT], EXTENT, ["Intersects"], options).batiment.filters, /\) OR \(hauteur < 50\)\)$/);
+});
+
 test("filtre invalide : aperçu sans ce filtre, lancement bloqué avec le motif", () => {
   const options = { batiment: { conditions: [{ column: "hauteur", op: "gt", value: "haut" }] } };
   assert.equal(buildRelations([BATIMENT], EXTENT, ["Intersects"], options).batiment.filters, `ST_Intersects(geometrie, ${ENVELOPE})`);

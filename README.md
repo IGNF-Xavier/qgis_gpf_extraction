@@ -40,8 +40,12 @@ non authentifié de l'ancien plugin.
 - **Colonnes et filtre par table** : choix des colonnes exportées (toutes
   par défaut, la géométrie toujours gardée) et filtre sur les valeurs sans
   écrire de SQL (attribut, opérateur, valeur : égal, différent, inférieur,
-  supérieur, contient, commence par, liste, vide), combiné en ET au filtre
-  géographique.
+  supérieur, contient, commence par, liste, vide). Les conditions sont
+  combinées en ET ou en OU et regroupables (par exemple « (hauteur > 10 ou
+  nature = Église) et état = En service ») ; le filtre s'ajoute en ET au
+  filtre géographique. Pour aller plus loin, une **expression QGIS** (saisie
+  ou constructeur d'expressions de QGIS) est traduite en SQL pour le
+  service ; ce qu'il ne sait pas exécuter est refusé avant le lancement.
 - **Projection de sortie** au choix (projections courantes affichées avec
   leur nom, projection du projet, éditable pour tout code EPSG), **nom du GeoPackage** personnalisable, et
   **découpage optionnel** des entités téléchargées à l'emprise exacte.

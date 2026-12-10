@@ -1,7 +1,10 @@
 #! python3  # noqa: E265
 
 """Filtre attributaire simple d'une table : conditions « attribut, opérateur, valeur »
-combinées en ET, traduites en clause SQL pour `relations.<table>.filters`.
+regroupables (ET / OU), traduites en clause SQL pour `relations.<table>.filters`.
+
+Modèle : une liste d'éléments combinés selon `match` (« and » : toutes vraies, « or » : au moins une).
+Un élément est une condition `{column, op, value}` ou un groupe `{match, items}` (même forme, imbriquable).
 
 Même règle que `web/js/attribute-filter.js` (interface web) : les deux suites de tests
 jouent les cas de `tests/fixtures/attribute_filter_cases.json`.
@@ -144,14 +147,31 @@ def build_condition(column: str, pg_type, operator: str, value: str = "") -> str
     return f"{col} {_SQL_COMPARISON[operator]} {_literal(value, cat)}"
 
 
-def combine_conditions(clauses: Iterable[str]) -> Optional[str]:
-    """Conditions combinées en ET, ou None s'il n'y en a aucune."""
+#: Combinaisons possibles d'une liste de conditions : identifiant -> libellé.
+MATCHES = {"and": "toutes les conditions (ET)", "or": "au moins une condition (OU)"}
+
+
+def combine_conditions(clauses: Iterable[str], match: str = "and") -> Optional[str]:
+    """Conditions combinées en ET (`and`) ou en OU (`or`), ou None s'il n'y en a aucune."""
+    if match not in MATCHES:
+        raise ValueError(f"combinaison « {match} » inconnue")
     clauses = [c for c in clauses if c]
     if not clauses:
         return None
     if len(clauses) == 1:
         return clauses[0]
-    return " AND ".join(f"({c})" for c in clauses)
+    joiner = " OR " if match == "or" else " AND "
+    return joiner.join(f"({c})" for c in clauses)
+
+
+def is_group(item) -> bool:
+    """Un élément de la liste est-il un groupe `{match, items}` (plutôt qu'une condition) ?"""
+    return isinstance(item, dict) and "items" in item
+
+
+def count_conditions(items: Iterable) -> int:
+    """Nombre de conditions, groupes compris."""
+    return sum(count_conditions(i.get("items") or []) if is_group(i) else 1 for i in items or [])
 
 
 def merge_filters(spatial: Optional[str], attribute: Optional[str]) -> Optional[str]:
@@ -161,20 +181,23 @@ def merge_filters(spatial: Optional[str], attribute: Optional[str]) -> Optional[
     return spatial or attribute or None
 
 
-def conditions_sql(conditions: Iterable[dict], attribute_types: dict) -> Optional[str]:
-    """Clause d'une liste de conditions `{column, op, value}` (types : `{colonne: type_pg}`).
+def conditions_sql(conditions: Iterable, attribute_types: dict, match: str = "and") -> Optional[str]:
+    """Clause d'une liste de conditions et de groupes (types : `{colonne: type_pg}`).
+
+    Un groupe vide est ignoré ; un groupe d'une seule condition vaut cette condition.
 
     :raises ValueError: au premier problème, avec le nom de la colonne en tête du message.
     """
     clauses = []
-    for condition in conditions:
-        column = condition.get("column", "")
+    for item in conditions:
+        if is_group(item):
+            clauses.append(conditions_sql(item.get("items") or [], attribute_types, item.get("match", "and")))
+            continue
+        column = item.get("column", "")
         if column not in attribute_types:
             raise ValueError(f"colonne « {column} » inconnue")
         try:
-            clauses.append(
-                build_condition(column, attribute_types[column], condition.get("op", ""), condition.get("value", ""))
-            )
+            clauses.append(build_condition(column, attribute_types[column], item.get("op", ""), item.get("value", "")))
         except ValueError as exc:
             raise ValueError(f"{column} : {exc}") from exc
-    return combine_conditions(clauses)
+    return combine_conditions(clauses, match)
