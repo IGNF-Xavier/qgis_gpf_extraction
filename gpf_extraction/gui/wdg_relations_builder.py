@@ -34,9 +34,9 @@ from qgis.PyQt.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QLineEdit,
-    QListWidget,
-    QListWidgetItem,
     QPushButton,
+    QTreeWidget,
+    QTreeWidgetItem,
     QVBoxLayout,
     QWidget,
 )
@@ -46,6 +46,7 @@ from gpf_extraction.core.extent_fit import FIT_AUTO, ExtentFit
 from gpf_extraction.core.job_batch import plan_batches, split_evenly
 from gpf_extraction.core.models import StoredDataTable
 from gpf_extraction.core.predicates import DEFAULT_PREDICATES
+from gpf_extraction.core.table_themes import group_tables
 from gpf_extraction.core.relations import (
     PREDICATE_SQL,
     build_relations,
@@ -58,6 +59,16 @@ from gpf_extraction.core.relations import (
 )
 
 __all__ = ["DEFAULT_PREDICATES", "PREDICATE_SQL", "RelationsBuilderWidget"]
+
+
+#: Rôle de donnée portant le nom du thème sur un nœud de thème (les tables portent leur `StoredDataTable`
+#: dans `UserRole`).
+_THEME_ROLE = Qt.ItemDataRole.UserRole + 1
+
+
+def _table_of(item) -> Optional[StoredDataTable]:
+    """Table portée par un élément de la liste, ou None (nœud de thème, aucun élément)."""
+    return item.data(0, Qt.ItemDataRole.UserRole) if item is not None else None
 
 
 def _has_filter(options) -> bool:
@@ -119,13 +130,17 @@ class RelationsBuilderWidget(QWidget):
         buttons_layout.addWidget(self.btn_table_options)
         layout.addLayout(buttons_layout)
 
-        self.list_tables = QListWidget()
-        self.list_tables.setMaximumHeight(160)
+        # Arbre : un nœud par thème (BD TOPO®, voir `core/table_themes.py`) dont la case coche toutes ses
+        # tables, ou les tables à plat pour un produit sans classement.
+        self.list_tables = QTreeWidget()
+        self.list_tables.setHeaderHidden(True)
+        self.list_tables.setColumnCount(1)
+        self.list_tables.setMaximumHeight(220)
         self.list_tables.itemChanged.connect(self._update_status_label)
         self.list_tables.currentItemChanged.connect(
-            lambda current, _previous: self.btn_table_options.setEnabled(current is not None)
+            lambda current, _previous: self.btn_table_options.setEnabled(_table_of(current) is not None)
         )
-        self.list_tables.itemDoubleClicked.connect(self._edit_table)
+        self.list_tables.itemDoubleClicked.connect(self._on_double_click)
         layout.addWidget(self.list_tables)
 
         self.lbl_status = QLabel()
@@ -140,21 +155,59 @@ class RelationsBuilderWidget(QWidget):
     # ------------------------------------------------------------------
     # Configuration
     # ------------------------------------------------------------------
-    def set_tables(self, tables: list[StoredDataTable]) -> None:
+    def set_tables(self, tables: list[StoredDataTable], product: str = "") -> None:
+        """Tables proposées ; `product` (nom du produit) choisit le classement par thème, s'il y en a un."""
         self._tables = tables
         self._table_options = {}
+        by_name = {t.name: t for t in tables}
+        names = sorted(by_name)
+        groups = group_tables(names, product)
         self.list_tables.blockSignals(True)
         self.list_tables.clear()
-        for table in sorted(tables, key=lambda t: t.name):
-            item = QListWidgetItem(table.name)
-            item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
-            item.setCheckState(Qt.CheckState.Unchecked)
-            item.setData(Qt.ItemDataRole.UserRole, table)
-            self._refresh_item(item)
-            self.list_tables.addItem(item)
+        if groups is None:
+            for name in names:
+                self.list_tables.addTopLevelItem(self._new_table_item(by_name[name]))
+        else:
+            for theme, members in groups:
+                theme_item = QTreeWidgetItem([theme])
+                theme_item.setData(0, _THEME_ROLE, theme)
+                theme_item.setFlags(
+                    Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsUserCheckable | Qt.ItemFlag.ItemIsAutoTristate
+                )
+                theme_item.setToolTip(0, self.tr("Cocher le thème coche toutes ses tables."))
+                self.list_tables.addTopLevelItem(theme_item)
+                for name in members:
+                    theme_item.addChild(self._new_table_item(by_name[name]))
+                theme_item.setCheckState(0, Qt.CheckState.Unchecked)
         self.list_tables.blockSignals(False)
         self.btn_table_options.setEnabled(False)
         self._update_status_label()
+
+    def _new_table_item(self, table: StoredDataTable) -> QTreeWidgetItem:
+        item = QTreeWidgetItem([table.name])
+        item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
+        item.setCheckState(0, Qt.CheckState.Unchecked)
+        item.setData(0, Qt.ItemDataRole.UserRole, table)
+        self._refresh_item(item)
+        return item
+
+    def _theme_items(self) -> list:
+        return [
+            self.list_tables.topLevelItem(i)
+            for i in range(self.list_tables.topLevelItemCount())
+            if self.list_tables.topLevelItem(i).data(0, _THEME_ROLE)
+        ]
+
+    def table_items(self) -> list:
+        """Éléments « table » de la liste (hors nœuds de thème), dans l'ordre affiché."""
+        items = []
+        for i in range(self.list_tables.topLevelItemCount()):
+            top = self.list_tables.topLevelItem(i)
+            if top.data(0, _THEME_ROLE):
+                items.extend(top.child(j) for j in range(top.childCount()))
+            else:
+                items.append(top)
+        return items
 
     def set_extent(
         self,
@@ -201,7 +254,7 @@ class RelationsBuilderWidget(QWidget):
     # Sélection
     # ------------------------------------------------------------------
     def _all_checked_tables(self) -> list:
-        return [item.data(Qt.ItemDataRole.UserRole) for item in self._checked_items()]
+        return [_table_of(item) for item in self._checked_items()]
 
     def _selected_tables(self) -> list:
         tables = self._all_checked_tables()
@@ -279,31 +332,39 @@ class RelationsBuilderWidget(QWidget):
     # Interactions
     # ------------------------------------------------------------------
     def _apply_filter(self, text: str) -> None:
+        """Masque les tables dont le nom ne contient pas le texte (et les thèmes devenus vides) ;
+        une recherche déplie les thèmes où il reste des tables."""
         text = text.strip().lower()
-        for row in range(self.list_tables.count()):
-            item = self.list_tables.item(row)
-            table = item.data(Qt.ItemDataRole.UserRole)
-            item.setHidden(bool(text) and text not in table.name.lower())
+        for item in self.table_items():
+            item.setHidden(bool(text) and text not in _table_of(item).name.lower())
+        for theme_item in self._theme_items():
+            visible = any(not theme_item.child(j).isHidden() for j in range(theme_item.childCount()))
+            theme_item.setHidden(not visible)
+            if text and visible:
+                theme_item.setExpanded(True)
 
     def _set_all_checked(self, checked: bool) -> None:
         state = Qt.CheckState.Checked if checked else Qt.CheckState.Unchecked
         self.list_tables.blockSignals(True)
-        for row in range(self.list_tables.count()):
-            item = self.list_tables.item(row)
+        for item in self.table_items():
             if not item.isHidden():
-                item.setCheckState(state)
+                item.setCheckState(0, state)
         self.list_tables.blockSignals(False)
         self._update_status_label()
 
-    def _edit_current_table(self) -> None:
-        item = self.list_tables.currentItem()
-        if item is not None:
+    def _on_double_click(self, item: QTreeWidgetItem, _column: int = 0) -> None:
+        if _table_of(item) is not None:  # un nœud de thème se replie / se déplie seulement
             self._edit_table(item)
 
-    def _edit_table(self, item: QListWidgetItem) -> None:
+    def _edit_current_table(self) -> None:
+        item = self.list_tables.currentItem()
+        if _table_of(item) is not None:
+            self._edit_table(item)
+
+    def _edit_table(self, item: QTreeWidgetItem) -> None:
         from gpf_extraction.gui.dlg_table_options import TableOptionsDialog
 
-        table = item.data(Qt.ItemDataRole.UserRole)
+        table = _table_of(item)
         dlg = TableOptionsDialog(table, self._table_options.get(table.name), parent=self)
         if not dlg.exec():
             return
@@ -311,14 +372,14 @@ class RelationsBuilderWidget(QWidget):
         if options:
             self._table_options[table.name] = options
             # Régler les colonnes ou le filtre d'une table, c'est vouloir l'extraire.
-            item.setCheckState(Qt.CheckState.Checked)
+            item.setCheckState(0, Qt.CheckState.Checked)
         else:
             self._table_options.pop(table.name, None)
         self._refresh_item(item)
         self._update_status_label()
 
-    def _refresh_item(self, item: QListWidgetItem) -> None:
-        table = item.data(Qt.ItemDataRole.UserRole)
+    def _refresh_item(self, item: QTreeWidgetItem) -> None:
+        table = _table_of(item)
         options = self._table_options.get(table.name) or {}
         notes = []
         kept = len(table_attributes(table, options))
@@ -330,7 +391,7 @@ class RelationsBuilderWidget(QWidget):
             conditions = count_conditions(options.get("conditions") or [])
             if conditions:
                 notes.append(self.tr("{} condition(s)").format(conditions))
-        item.setText(f"{table.name} — {' · '.join(notes)}" if notes else table.name)
+        item.setText(0, f"{table.name} — {' · '.join(notes)}" if notes else table.name)
         tooltip = self.tr("{} colonne(s){}").format(
             len(table.attributes), "" if table.geometry_attribute else self.tr(" — sans géométrie")
         )
@@ -340,7 +401,7 @@ class RelationsBuilderWidget(QWidget):
             attribute_filter = self.tr("invalide : {}").format(exc)
         if attribute_filter:
             tooltip += "\n" + self.tr("Filtre : {}").format(attribute_filter)
-        item.setToolTip(tooltip + "\n" + self.tr("Double-clic : colonnes et filtre."))
+        item.setToolTip(0, tooltip + "\n" + self.tr("Double-clic : colonnes et filtre."))
 
     def _update_status_label(self, *_args) -> None:
         info = self.summary()
@@ -353,14 +414,22 @@ class RelationsBuilderWidget(QWidget):
         if extras:
             text += " (" + ", ".join(extras) + ")"
         self.lbl_status.setText(text)
+        self._refresh_theme_labels()
         self.changed.emit()
 
-    def _checked_items(self) -> list[QListWidgetItem]:
-        return [
-            self.list_tables.item(row)
-            for row in range(self.list_tables.count())
-            if self.list_tables.item(row).checkState() == Qt.CheckState.Checked
-        ]
+    def _refresh_theme_labels(self) -> None:
+        """Libellé d'un thème : « Transport (2/14) », tables cochées sur tables du thème."""
+        self.list_tables.blockSignals(True)
+        for theme_item in self._theme_items():
+            count = theme_item.childCount()
+            checked = sum(
+                1 for j in range(count) if theme_item.child(j).checkState(0) == Qt.CheckState.Checked
+            )
+            theme_item.setText(0, f"{theme_item.data(0, _THEME_ROLE)} ({checked}/{count})")
+        self.list_tables.blockSignals(False)
+
+    def _checked_items(self) -> list[QTreeWidgetItem]:
+        return [item for item in self.table_items() if item.checkState(0) == Qt.CheckState.Checked]
 
     # ------------------------------------------------------------------
     # Valeur

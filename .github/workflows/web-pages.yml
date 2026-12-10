@@ -6,6 +6,8 @@ on:
     branches: [main]
     paths:
       - "web/**"
+      - "gpf_extraction/resources/table_themes.json"
+      - "tests/fixtures/**"
       - ".github/workflows/web-pages.yml"
   workflow_dispatch:
 

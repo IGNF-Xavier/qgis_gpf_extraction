@@ -1,0 +1,119 @@
+{
+  "_comment": "Classement des tables par thème, par produit. Le service d'extraction ne donne pas de thème : ce fichier fait référence. Un produit est reconnu si l'une des chaînes de `match` figure dans son nom (en majuscules, sans espaces ni signes : « BD TOPO® » -> « BDTOPO »). Une table absente de la liste va dans `other` : une nouvelle table n'est jamais perdue. BD TOPO : thèmes et classes de la documentation IGN (bdtopoexplorer.ign.fr, édition de septembre 2026).",
+  "products": [
+    {
+      "name": "BD TOPO®",
+      "match": [
+        "BDTOPO"
+      ],
+      "other": "Autres",
+      "themes": [
+        {
+          "name": "Administratif",
+          "tables": [
+            "arrondissement",
+            "arrondissement_municipal",
+            "canton",
+            "collectivite_territoriale",
+            "commune",
+            "commune_associee_ou_deleguee",
+            "condominium",
+            "departement",
+            "epci",
+            "region"
+          ]
+        },
+        {
+          "name": "Adresses",
+          "tables": [
+            "adresse_ban",
+            "lien_adresse_vers_bdtopo",
+            "voie_nommee"
+          ]
+        },
+        {
+          "name": "Bâti",
+          "tables": [
+            "batiment",
+            "batiment_rnb_lien_bdtopo",
+            "cimetiere",
+            "construction_lineaire",
+            "construction_ponctuelle",
+            "construction_surfacique",
+            "ligne_orographique",
+            "pylone",
+            "reservoir",
+            "terrain_de_sport"
+          ]
+        },
+        {
+          "name": "Hydrographie",
+          "tables": [
+            "bassin_versant_topographique",
+            "cours_d_eau",
+            "detail_hydrographique",
+            "entite_de_transition",
+            "limite_terre_mer",
+            "noeud_hydrographique",
+            "plan_d_eau",
+            "surface_hydrographique",
+            "troncon_hydrographique"
+          ]
+        },
+        {
+          "name": "Lieux nommés",
+          "tables": [
+            "detail_orographique",
+            "lieu_dit_non_habite",
+            "toponymie",
+            "zone_d_habitation"
+          ]
+        },
+        {
+          "name": "Occupation du sol",
+          "tables": [
+            "haie",
+            "zone_d_estran",
+            "zone_de_vegetation"
+          ]
+        },
+        {
+          "name": "Services et activités",
+          "tables": [
+            "canalisation",
+            "erp",
+            "ligne_electrique",
+            "poste_de_transformation",
+            "zone_d_activite_ou_d_interet"
+          ]
+        },
+        {
+          "name": "Transport",
+          "tables": [
+            "aerodrome",
+            "equipement_de_transport",
+            "itineraire_autre",
+            "non_communication",
+            "piste_d_aerodrome",
+            "point_d_acces",
+            "point_de_repere",
+            "point_du_reseau",
+            "route_numerotee_ou_nommee",
+            "section_de_points_de_repere",
+            "transport_par_cable",
+            "troncon_de_route",
+            "troncon_de_voie_ferree",
+            "voie_ferree_nommee"
+          ]
+        },
+        {
+          "name": "Zones réglementées",
+          "tables": [
+            "foret_publique",
+            "parc_ou_reserve"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -14,7 +14,8 @@ Publiée par GitHub Pages : <https://ignf-xavier.github.io/qgis_gpf_extraction/>
   extensions Géoplateforme : changement de couche, recherche d'adresse, coordonnées du curseur).
 - **Étapes repliables** : connexion, emprise, produit, paramètres, requête et jobs sont des accordéons DSFR
   avec un badge d'état ; « Continuer » ouvre l'étape suivante et les étapes sans objet sont désactivées.
-- **Produit et tables** : liste des produits du compte, sélecteur de tables, prédicats géométriques
+- **Produit et tables** : liste des produits du compte, sélecteur de tables (classées par thème pour la BD TOPO®,
+  même classement que le plugin, une table inconnue rangée dans « Autres »), prédicats géométriques
   multiples combinés en OU, projection de sortie (affichée avec son nom, ex. « EPSG:2154 — RGF93 v1 /
   Lambert-93 »), format, fusion en un seul fichier, durée de rétention.
 - **Colonnes et filtre par table** : colonnes exportées au choix (toutes par défaut, géométrie toujours

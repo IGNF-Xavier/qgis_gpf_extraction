@@ -117,6 +117,11 @@ Unreleased
 - Authentication: a Bearer token pasted by hand (kept in memory, or in `sessionStorage` on request, never `localStorage`; sent only to `data.geopf.fr`). Verified against the real services: CORS is open on the extraction API, geocoding, WFS, WMTS and downloads, but the public `gpf-swagger` OAuth2 client refuses a redirect to another origin (HTTP 400) and has the device flow disabled — so automatic login needs a dedicated client registered on the Géoplateforme side. The Authorization Code + PKCE code is already in place, inactive until `OIDC.clientId` is set in `web/js/config.js` (the PKCE challenge is checked against the RFC 7636 test vector)
 - 27 unit tests (`node --test web/tests/`) run in CI before each deployment (`.github/workflows/web-pages.yml`), which publishes only the site files
 
+## Unreleased
+
+- **Tables grouped by theme (plugin and web).** For BD TOPO® products (complete or differential), the tables are listed under the themes of IGN's BD TOPO® documentation: Administratif, Adresses, Bâti, Hydrographie, Lieux nommés, Occupation du sol, Services et activités, Transport, Zones réglementées. A theme's checkbox ticks or unticks all its tables and shows how many are ticked ("Transport (3/14)"). The service gives no theme for a table, so the grouping comes from one file shared by the plugin and the web page (`gpf_extraction/resources/table_themes.json`); a table that file does not know (a new table of the product) goes into "Autres", so it is never lost. Other products keep a flat list. Plugin: themes folded, a search unfolds the themes that still have matching tables
+- Tests: shared cases for the grouping (`tests/fixtures/table_themes_cases.json`), including the 59 tables offered by the service for BD TOPO® (all classified); 62 plugin tests, 74 web tests
+
 ## 3.8.0 - 2026-12-10 [EXPERIMENTAL] (web 0.8.0)
 
 - **AND / OR groups in the value filter (plugin and web).** The conditions of a table are combined with AND ("toutes les conditions") or OR ("au moins une condition"), and can be grouped, each group with its own combination: for example (height > 10 OR nature = Église) AND state = En service. Same model and same SQL on both sides, played against new shared cases (`trees` in `tests/fixtures/attribute_filter_cases.json`). The filter as a whole is still combined with AND to the spatial filter

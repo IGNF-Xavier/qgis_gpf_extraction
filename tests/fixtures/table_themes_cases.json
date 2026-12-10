@@ -1,0 +1,153 @@
+{
+  "_comment": "Cas partagés du regroupement des tables par thème (plugin et web), joués contre gpf_extraction/resources/table_themes.json.",
+  "bdtopo_service_tables": [
+    "adresse_ban",
+    "aerodrome",
+    "arrondissement",
+    "arrondissement_municipal",
+    "bassin_versant_topographique",
+    "batiment",
+    "batiment_rnb_lien_bdtopo",
+    "canalisation",
+    "canton",
+    "cimetiere",
+    "collectivite_territoriale",
+    "commune",
+    "commune_associee_ou_deleguee",
+    "condominium",
+    "construction_lineaire",
+    "construction_ponctuelle",
+    "construction_surfacique",
+    "cours_d_eau",
+    "departement",
+    "detail_hydrographique",
+    "detail_orographique",
+    "epci",
+    "equipement_de_transport",
+    "erp",
+    "foret_publique",
+    "haie",
+    "itineraire_autre",
+    "lien_adresse_vers_bdtopo",
+    "lieu_dit_non_habite",
+    "ligne_electrique",
+    "ligne_orographique",
+    "limite_terre_mer",
+    "noeud_hydrographique",
+    "non_communication",
+    "parc_ou_reserve",
+    "piste_d_aerodrome",
+    "plan_d_eau",
+    "point_d_acces",
+    "point_de_repere",
+    "point_du_reseau",
+    "poste_de_transformation",
+    "pylone",
+    "region",
+    "reservoir",
+    "route_numerotee_ou_nommee",
+    "section_de_points_de_repere",
+    "surface_hydrographique",
+    "terrain_de_sport",
+    "toponymie",
+    "transport_par_cable",
+    "troncon_de_route",
+    "troncon_de_voie_ferree",
+    "troncon_hydrographique",
+    "voie_ferree_nommee",
+    "voie_nommee",
+    "zone_d_activite_ou_d_interet",
+    "zone_d_estran",
+    "zone_d_habitation",
+    "zone_de_vegetation"
+  ],
+  "cases": [
+    {
+      "product": "BDTOPO_FRA_2026-09-15",
+      "tables": [
+        "troncon_de_route",
+        "batiment",
+        "nouvelle_table",
+        "commune",
+        "haie",
+        "region"
+      ],
+      "groups": [
+        [
+          "Administratif",
+          [
+            "commune",
+            "region"
+          ]
+        ],
+        [
+          "Bâti",
+          [
+            "batiment"
+          ]
+        ],
+        [
+          "Occupation du sol",
+          [
+            "haie"
+          ]
+        ],
+        [
+          "Transport",
+          [
+            "troncon_de_route"
+          ]
+        ],
+        [
+          "Autres",
+          [
+            "nouvelle_table"
+          ]
+        ]
+      ]
+    },
+    {
+      "product": "Extraction Vecteur depuis BDTOPO® Différentielle - Tous Thèmes",
+      "tables": [
+        "pylone"
+      ],
+      "groups": [
+        [
+          "Bâti",
+          [
+            "pylone"
+          ]
+        ]
+      ]
+    },
+    {
+      "product": "BD TOPO® Express",
+      "tables": [
+        "inconnue"
+      ],
+      "groups": [
+        [
+          "Autres",
+          [
+            "inconnue"
+          ]
+        ]
+      ]
+    },
+    {
+      "product": "BDCARTO_2026",
+      "tables": [
+        "commune",
+        "troncon_de_route"
+      ],
+      "groups": null
+    },
+    {
+      "product": "",
+      "tables": [
+        "commune"
+      ],
+      "groups": null
+    }
+  ]
+}

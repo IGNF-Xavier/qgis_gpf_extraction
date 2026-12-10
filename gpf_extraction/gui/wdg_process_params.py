@@ -200,7 +200,9 @@ class ProcessParamsWidget(QWidget):
 
         if self._relations_widget is not None:
             if self._pending_stored_data is not None:
-                self._relations_widget.set_tables(self._pending_stored_data.tables)
+                self._relations_widget.set_tables(
+                    self._pending_stored_data.tables, product=self._pending_stored_data.name
+                )
             if self._extent_rectangle is not None:
                 self._relations_widget.set_extent(
                     self._extent_rectangle,
@@ -255,7 +257,9 @@ class ProcessParamsWidget(QWidget):
         et qu'un champ `srs` est présent dans ce formulaire."""
         self._pending_stored_data = description
         if self._relations_widget is not None:
-            self._relations_widget.set_tables(description.tables if description else [])
+            self._relations_widget.set_tables(
+                description.tables if description else [], product=description.name if description else ""
+            )
             self._refresh_advanced_preview()
 
         if self._srs_widget is not None and description and description.srs:

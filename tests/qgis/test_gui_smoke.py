@@ -103,11 +103,11 @@ class TestGuiSmoke(unittest.TestCase):
         widget = RelationsBuilderWidget()
         widget.set_tables([TABLE])
         widget._table_options["batiment"] = {"conditions": [{"column": "hauteur", "op": "gt", "value": "x"}]}
-        widget.list_tables.item(0).setCheckState(Qt.CheckState.Checked)
-        widget._refresh_item(widget.list_tables.item(0))
+        widget.table_items()[0].setCheckState(0, Qt.CheckState.Checked)
+        widget._refresh_item(widget.table_items()[0])
         widget.set_extent(QgsRectangle(0, 0, 10, 10), 2154)
         self.assertIn("hauteur", widget.options_error())
-        self.assertIn("1 condition", widget.list_tables.item(0).text())
+        self.assertIn("1 condition", widget.table_items()[0].text(0))
         with self.assertRaises(ValueError):
             widget.get_value()
         self.assertEqual(
@@ -120,6 +120,35 @@ class TestGuiSmoke(unittest.TestCase):
         geometry, srid = widget.sent_geometry()
         self.assertEqual(srid, 2154)
         self.assertEqual(geometry.boundingBox(), QgsRectangle(0, 0, 10, 10))
+
+    def test_relations_widget_themes(self):
+        """BD TOPO : un nœud par thème, la case du thème coche ses tables, une table inconnue va dans « Autres »."""
+        from gpf_extraction.gui.wdg_relations_builder import RelationsBuilderWidget
+
+        geom = "geometry(MultiPolygon,2154)"
+        tables = [StoredDataTable(name=n, attributes={"id": "integer", "geometrie": geom})
+                  for n in ("troncon_de_route", "batiment", "commune", "nouvelle_table", "pylone")]
+        widget = RelationsBuilderWidget()
+        widget.set_tables(tables, product="BDTOPO_FRA_2026-09-15")
+        themes = [widget.list_tables.topLevelItem(i) for i in range(widget.list_tables.topLevelItemCount())]
+        self.assertEqual([t.text(0) for t in themes],
+                         ["Administratif (0/1)", "Bâti (0/2)", "Transport (0/1)", "Autres (0/1)"])
+        self.assertEqual([i.text(0) for i in widget.table_items()],
+                         ["commune", "batiment", "pylone", "troncon_de_route", "nouvelle_table"])
+        themes[1].setCheckState(0, Qt.CheckState.Checked)
+        self.assertEqual(sorted(t.name for t in widget._all_checked_tables()), ["batiment", "pylone"])
+        self.assertEqual(themes[1].text(0), "Bâti (2/2)")
+        widget.table_items()[1].setCheckState(0, Qt.CheckState.Unchecked)
+        self.assertEqual(themes[1].checkState(0), Qt.CheckState.PartiallyChecked)
+        widget.txt_filter.setText("route")
+        self.assertEqual([t.isHidden() for t in themes], [True, True, False, True])
+        widget.txt_filter.setText("")
+        widget._set_all_checked(True)
+        self.assertEqual(widget.summary()["tables"], 5)
+
+        flat = RelationsBuilderWidget()
+        flat.set_tables(tables, product="BDCARTO")
+        self.assertEqual(flat.list_tables.topLevelItemCount(), 5)
 
     def test_main_dialog_extent_modes(self):
         from gpf_extraction.gui.dlg_main import GpfExtractionDialog

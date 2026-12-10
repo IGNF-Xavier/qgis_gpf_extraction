@@ -19,6 +19,7 @@ import {
   reprojectGeometry, searchAdmin, srid, srsLabel, transformBbox,
 } from "./geo.js";
 import { JOB_FILTERS, pageWindow, paginateJobs, sortNewestFirst } from "./jobs-list.js";
+import { groupTables } from "./table-themes.js";
 import { createMap } from "./map.js";
 import { fieldEnum, fieldType, isFailed, isRunning, isSuccessful } from "./models.js";
 import proj4 from "proj4";
@@ -525,34 +526,76 @@ function optionsNote(table, options) {
   return notes.join(" · ");
 }
 
+// Case d'une table : cocher / décocher, bouton « Colonnes et filtre ».
+function tableCell(entry, table) {
+  const note = optionsNote(table, entry.tableOptions[table.name]);
+  const { wrap, input } = dsfrChoice("checkbox", {
+    text: table.name + (table.geometryAttribute ? "" : " — sans géométrie"), checked: entry.checkedTables.has(table.name), hint: note,
+  });
+  input.addEventListener("change", () => {
+    if (input.checked) entry.checkedTables.add(table.name);
+    else entry.checkedTables.delete(table.name);
+    updateThemeChoices(entry);
+    refreshRequest();
+  });
+  const edit = el("button", {
+    type: "button", className: "fr-btn fr-btn--tertiary-no-outline fr-btn--sm table-options-btn",
+    textContent: entry.editing === table.name ? "Fermer" : "Colonnes et filtre",
+    title: `Choisir les colonnes exportées et filtrer les valeurs de ${table.name}`,
+  });
+  edit.setAttribute("aria-expanded", String(entry.editing === table.name));
+  edit.addEventListener("click", () => {
+    entry.editing = entry.editing === table.name ? null : table.name;
+    renderTables(entry);
+    if (entry.editing) entry.ui.tableEditor.querySelector("h5")?.focus();
+  });
+  return el("div", { className: "table-cell" }, wrap, edit);
+}
+
+// Tables à plat, ou par thème pour un produit classé (BD TOPO® : voir table-themes.js). La case d'un thème coche
+// ou décoche ses tables visibles ; une table inconnue du classement est rangée dans « Autres ».
 function renderTables(entry) {
   const grid = entry.ui.tableGrid;
   grid.replaceChildren();
-  for (const table of visibleTables(entry)) {
-    const note = optionsNote(table, entry.tableOptions[table.name]);
-    const { wrap, input } = dsfrChoice("checkbox", {
-      text: table.name + (table.geometryAttribute ? "" : " — sans géométrie"), checked: entry.checkedTables.has(table.name), hint: note,
-    });
-    input.addEventListener("change", () => {
-      if (input.checked) entry.checkedTables.add(table.name);
-      else entry.checkedTables.delete(table.name);
-      refreshRequest();
-    });
-    const edit = el("button", {
-      type: "button", className: "fr-btn fr-btn--tertiary-no-outline fr-btn--sm table-options-btn",
-      textContent: entry.editing === table.name ? "Fermer" : "Colonnes et filtre",
-      title: `Choisir les colonnes exportées et filtrer les valeurs de ${table.name}`,
-    });
-    edit.setAttribute("aria-expanded", String(entry.editing === table.name));
-    edit.addEventListener("click", () => {
-      entry.editing = entry.editing === table.name ? null : table.name;
-      renderTables(entry);
-      if (entry.editing) entry.ui.tableEditor.querySelector("h5")?.focus();
-    });
-    grid.append(el("div", { className: "table-cell" }, wrap, edit));
+  const visible = visibleTables(entry);
+  const byName = new Map(visible.map((t) => [t.name, t]));
+  const product = `${entry.process.title} ${(entry.storedData && entry.storedData.name) || ""}`;
+  const groups = groupTables([...byName.keys()].sort(), product);
+  grid.classList.toggle("tables", !groups);
+  entry.ui.themeChoices = [];
+  if (!groups) {
+    for (const table of visible) grid.append(tableCell(entry, table));
+  } else {
+    for (const [theme, names] of groups) {
+      const { wrap, input, label } = dsfrChoice("checkbox", { text: theme });
+      entry.ui.themeChoices.push({ theme, names, input, label });
+      input.addEventListener("change", () => {
+        for (const n of names) {
+          if (input.checked) entry.checkedTables.add(n);
+          else entry.checkedTables.delete(n);
+        }
+        renderTables(entry);
+        refreshRequest();
+      });
+      wrap.classList.add("theme-choice");
+      grid.append(el("div", { className: "theme-group" }, wrap,
+        el("div", { className: "tables" }, ...names.map((n) => tableCell(entry, byName.get(n))))));
+    }
   }
   if (!entryTables(entry).length) grid.append(el("span", { className: "fr-hint-text", textContent: "Aucune table décrite pour ce produit." }));
+  updateThemeChoices(entry);
   renderTableEditor(entry);
+  updateTableCount(entry);
+}
+
+// Case d'un thème : cochée si toutes ses tables (visibles) le sont, partielle sinon, et « Thème (k/n) ».
+function updateThemeChoices(entry) {
+  for (const { theme, names, input, label } of entry.ui.themeChoices || []) {
+    const checked = names.filter((n) => entry.checkedTables.has(n)).length;
+    input.checked = checked === names.length;
+    input.indeterminate = checked > 0 && checked < names.length;
+    label.textContent = `${theme} (${checked}/${names.length})`;
+  }
   updateTableCount(entry);
 }
 

@@ -36,7 +36,11 @@ non authentifié de l'ancien plugin.
   VECTOR-DB », type BD TOPO) avec filtre spatial automatique par table,
   combinant un ou plusieurs prédicats géométriques au choix (`Intersects`,
   `Contains`, `Within`, `Disjoint`, `Touches`, `Crosses`, `Overlaps`,
-  `Equals`).
+  `Equals`). Pour la BD TOPO®, les tables sont **classées par thème**
+  (Administratif, Bâti, Transport... comme dans la documentation IGN), la
+  case d'un thème cochant toutes ses tables ; une table nouvelle, inconnue
+  du classement (`gpf_extraction/resources/table_themes.json`), est rangée
+  dans « Autres ».
 - **Colonnes et filtre par table** : choix des colonnes exportées (toutes
   par défaut, la géométrie toujours gardée) et filtre sur les valeurs sans
   écrire de SQL (attribut, opérateur, valeur : égal, différent, inférieur,
