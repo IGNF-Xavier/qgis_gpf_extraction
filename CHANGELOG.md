@@ -117,11 +117,13 @@ Unreleased
 - Authentication: a Bearer token pasted by hand (kept in memory, or in `sessionStorage` on request, never `localStorage`; sent only to `data.geopf.fr`). Verified against the real services: CORS is open on the extraction API, geocoding, WFS, WMTS and downloads, but the public `gpf-swagger` OAuth2 client refuses a redirect to another origin (HTTP 400) and has the device flow disabled — so automatic login needs a dedicated client registered on the Géoplateforme side. The Authorization Code + PKCE code is already in place, inactive until `OIDC.clientId` is set in `web/js/config.js` (the PKCE challenge is checked against the RFC 7636 test vector)
 - 27 unit tests (`node --test web/tests/`) run in CI before each deployment (`.github/workflows/web-pages.yml`), which publishes only the site files
 
-## Unreleased
+## 3.10.0 - 2026-12-23 [EXPERIMENTAL] (web 0.9.0 + documentation)
 
 - Checked against the extraction API 1.20.4 (the plugin was written against 1.0.0)
 - Fix: "Importer les jobs du serveur" read only the first page of the job list, which holds the **oldest** jobs; all pages are now read and the 50 most recent imported
 - The comment is also sent as the job's name (`outputs.jobName`), and imported jobs show their name. If the service refuses the request with a name, it is sent again without it
+- New "Relancer..." button in the jobs window: runs the same request again (tables, zone, filters, format), read from the service (`GET /jobs/{jobID}/inputs`), after confirmation
+- Fix: a saved sign-in whose QGIS configuration had been deleted still showed "Connecté" and every request failed with 401; it now counts as not connected
 - Documentation and tutorial page on the web site (`aide.html`); the plugin's "Documentation" button and Help entries open it
 
 ## 3.9.1 - 2026-12-10 [EXPERIMENTAL] (web unchanged, still 0.9.0)

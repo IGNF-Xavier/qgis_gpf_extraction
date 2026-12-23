@@ -169,11 +169,12 @@ class ExtractAlgorithm(QgsProcessingAlgorithm):
 
     def processAlgorithm(self, parameters, context, feedback):
         settings = PlgOptionsManager.get_plg_settings()
-        if not settings.qgis_auth_id:
+        auth_id = PlgOptionsManager.connected_auth_id()
+        if not auth_id:
             raise QgsProcessingException(
                 self.tr("Pas de compte connecté : ouvrez la fenêtre du plugin et connectez-vous d'abord.")
             )
-        client = ExtractionApiClient(authcfg=settings.qgis_auth_id, api_base=settings.api_base)
+        client = ExtractionApiClient(authcfg=auth_id, api_base=settings.api_base)
         process_id = self.parameterAsString(parameters, self.PROCESS_ID, context).strip()
 
         try:
@@ -182,7 +183,7 @@ class ExtractAlgorithm(QgsProcessingAlgorithm):
             raise QgsProcessingException(self.tr("Produit « {} » introuvable : {}").format(process_id, exc)) from exc
         if not process.described_by_url:
             raise QgsProcessingException(self.tr("Ce processus ne décrit pas ses tables : utilisez la fenêtre du plugin."))
-        stored = StoredDataClient(authcfg=settings.qgis_auth_id).get(process.described_by_url)
+        stored = StoredDataClient(authcfg=auth_id).get(process.described_by_url)
         feedback.pushInfo(self.tr("Produit : {} ({})").format(process.title, stored.srs or "SRS inconnu"))
 
         # -- Tables ------------------------------------------------------------

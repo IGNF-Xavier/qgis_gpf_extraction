@@ -8,6 +8,8 @@ QGIS, cf. `core/job_registry.py`)."""
 from __future__ import annotations
 
 import os
+from dataclasses import replace
+from datetime import datetime, timezone
 from pathlib import Path
 
 from qgis.core import Qgis, QgsProject
@@ -30,6 +32,7 @@ from gpf_extraction.core.exceptions import ApiRequestError, JobFailedError
 from gpf_extraction.core.extraction_api_client import ExtractionApiClient
 from gpf_extraction.core.gpkg_merge import build_generation_report, count_layers, remove_empty_layers
 from gpf_extraction.core.job_registry import JobRegistry, TrackedJob
+from gpf_extraction.core.models import DEFAULT_OUTPUT_IDS
 from gpf_extraction.gui.job_result_loader import load_results
 from gpf_extraction.toolbelt import PlgLogger, PlgOptionsManager
 
@@ -94,6 +97,13 @@ class JobsDialog(QDialog):
         self.btn_download.clicked.connect(self._download_selected)
         buttons_layout.addWidget(self.btn_download)
 
+        self.btn_relaunch = QPushButton(self.tr("Relancer..."))
+        self.btn_relaunch.setToolTip(
+            self.tr("Lance une nouvelle extraction avec la même demande : tables, zone, filtres et format.")
+        )
+        self.btn_relaunch.clicked.connect(self._relaunch_selected)
+        buttons_layout.addWidget(self.btn_relaunch)
+
         self.btn_open_folder = QPushButton(self.tr("Ouvrir le dossier"))
         self.btn_open_folder.clicked.connect(self._open_folder_selected)
         buttons_layout.addWidget(self.btn_open_folder)
@@ -140,14 +150,15 @@ class JobsDialog(QDialog):
         if self._client is not None:
             return self._client
         settings = PlgOptionsManager.get_plg_settings()
-        if not settings.qgis_auth_id:
+        auth_id = PlgOptionsManager.connected_auth_id()
+        if not auth_id:
             QMessageBox.warning(
                 self,
                 self.tr("Non connecté"),
                 self.tr("Connectez-vous à la Géoplateforme pour rafraîchir ou télécharger un job."),
             )
             return None
-        self._client = ExtractionApiClient(authcfg=settings.qgis_auth_id, api_base=settings.api_base)
+        self._client = ExtractionApiClient(authcfg=auth_id, api_base=settings.api_base)
         return self._client
 
     # ------------------------------------------------------------------
@@ -199,6 +210,7 @@ class JobsDialog(QDialog):
         )
         self.btn_open_folder.setEnabled(job is not None and bool(job.downloaded_path))
         self.btn_forget.setEnabled(job is not None)
+        self.btn_relaunch.setEnabled(job is not None)
 
     # ------------------------------------------------------------------
     # Actions
@@ -241,7 +253,7 @@ class JobsDialog(QDialog):
                     process_id=server_job.process_id,
                     process_title=process_titles[server_job.process_id],
                     product_name=process_titles[server_job.process_id],
-                    comment=server_job.job_name or self.tr("Importé depuis le serveur"),
+                    comment=server_job.job_name or self._imported_comment(),
                     created_iso=server_job.created or "",
                     last_known_status=server_job.status,
                 )
@@ -256,6 +268,73 @@ class JobsDialog(QDialog):
             if imported
             else self.tr("Aucun job supplémentaire trouvé sur le serveur."),
         )
+
+    def _imported_comment(self) -> str:
+        return self.tr("Importé depuis le serveur")
+
+    def _relaunch_selected(self) -> None:
+        job = self._selected_job()
+        client = self._get_client()
+        if job is None or client is None:
+            return
+        try:
+            status = client.get_job(job.job_id)
+            inputs = client.get_job_inputs(job.job_id)
+            process = client.get_process(status.process_id or job.process_id)
+        except (ApiRequestError, ConnectionError) as exc:
+            QMessageBox.warning(
+                self,
+                self.tr("Erreur"),
+                self.tr("Impossible de relire la demande de ce job :\n{}").format(exc),
+            )
+            return
+
+        tables = sorted(inputs["relations"])
+        shown = ", ".join(tables[:8]) + (", ..." if len(tables) > 8 else "")
+        reply = QMessageBox.question(
+            self,
+            self.tr("Relancer l'extraction"),
+            self.tr(
+                "Produit : {}\nTables ({}) : {}\nFormat : {} - projection : {}\n\n"
+                "La zone et les filtres sont ceux du job d'origine. Lancer une nouvelle extraction ?"
+            ).format(
+                process.title, len(tables), shown,
+                inputs.get("format", "?"), inputs.get("srs") or self.tr("par défaut"),
+            ),
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
+        )
+        if reply != QMessageBox.StandardButton.Yes:
+            return
+
+        comment = job.comment if job.comment != self._imported_comment() else ""
+        name = status.job_name or comment
+        outputs = {o: {} for o in (process.output_ids or DEFAULT_OUTPUT_IDS) if o != "jobName"}
+        try:
+            new_job = client.execute_named(process.id, {"inputs": inputs, "outputs": outputs}, name)
+        except (ApiRequestError, ConnectionError) as exc:
+            if getattr(exc, "status_code", None) == 429:
+                message = self.tr("Un job est déjà en cours sur votre compte : attendez sa fin ou annulez-le.")
+            else:
+                message = self.tr("Le service a refusé la demande :\n{}").format(exc)
+            QMessageBox.warning(self, self.tr("Erreur"), message)
+            return
+
+        JobRegistry.add_job(
+            replace(
+                job,
+                job_id=new_job.job_id,
+                process_id=process.id,
+                process_title=process.title,
+                product_name=job.product_name or process.title,
+                comment=name,
+                requested_tables=len(tables),
+                created_iso=datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                last_known_status=new_job.status,
+                downloaded_path=None,
+            )
+        )
+        self._reload_table()
 
     def _refresh_selected(self) -> None:
         job = self._selected_job()

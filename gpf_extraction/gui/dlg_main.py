@@ -499,12 +499,13 @@ class GpfExtractionDialog(QDialog):
 
     def _refresh_auth_status(self) -> None:
         settings = self.plg_settings_mngr.get_plg_settings()
-        connected = bool(settings.qgis_auth_id)
+        auth_id = self.plg_settings_mngr.connected_auth_id()
+        connected = bool(auth_id)
         if connected:
             self.lbl_auth_status.setText(self.tr("Connecté à la Géoplateforme."))
             self.btn_connect.setText(self.tr("Changer de compte..."))
             self.client = ExtractionApiClient(
-                authcfg=settings.qgis_auth_id, api_base=settings.api_base
+                authcfg=auth_id, api_base=settings.api_base
             )
             self._load_processes()
         else:

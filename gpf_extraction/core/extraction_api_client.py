@@ -128,6 +128,15 @@ class ExtractionApiClient:
                 raise
             return self.execute(process_id, body)
 
+    def get_job_inputs(self, job_id: str) -> dict:
+        """L'objet `inputs` de la requête qui a créé le job (tables, filtres, format...)."""
+        url = f"{self._api_base}/jobs/{job_id}/inputs"
+        response = _ensure_ok(self._network.get(url), "GET", url)
+        inputs = _parse_json(response, url)
+        if not isinstance(inputs, dict) or not inputs.get("relations"):
+            raise ApiRequestError("GET", url, response.status_code, response.body)
+        return inputs
+
     def get_job(self, job_id: str) -> JobStatus:
         """Récupère le statut d'un job."""
         url = f"{self._api_base}/jobs/{job_id}"
