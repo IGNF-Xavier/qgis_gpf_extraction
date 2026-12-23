@@ -272,6 +272,7 @@ class JobStatus:
     started: Optional[str] = None
     finished: Optional[str] = None
     process_id: str = ""
+    job_name: str = ""
     raw: dict = field(default_factory=dict)
 
     @classmethod
@@ -284,6 +285,7 @@ class JobStatus:
             started=data.get("started"),
             finished=data.get("finished"),
             process_id=str(data.get("processID", "")),
+            job_name=str(data.get("jobName") or ""),
             raw=data,
         )
 

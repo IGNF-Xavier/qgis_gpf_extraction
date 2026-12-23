@@ -29,6 +29,12 @@ class FakeClient:
     def __init__(self, refuse_first=0):
         self.executed = []
         self.refuse = refuse_first
+        self.names = []
+
+    def execute_named(self, process_id, body, job_name=""):
+        job = self.execute(process_id, body)
+        self.names.append(job_name)
+        return job
 
     def execute(self, process_id, body):
         if self.refuse:

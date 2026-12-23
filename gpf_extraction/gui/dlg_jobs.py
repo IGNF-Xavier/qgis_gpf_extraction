@@ -224,7 +224,8 @@ class JobsDialog(QDialog):
         known_ids = {job.job_id for job in JobRegistry.list_jobs()} | JobRegistry.list_ignored_ids()
         imported = 0
         process_titles: dict[str, str] = {}
-        for server_job in server_jobs:
+        # Du plus ancien au plus récent : même ordre que les jobs lancés depuis ce poste.
+        for server_job in reversed(server_jobs):
             if not server_job.job_id or server_job.job_id in known_ids:
                 continue
             if server_job.process_id not in process_titles:
@@ -240,7 +241,8 @@ class JobsDialog(QDialog):
                     process_id=server_job.process_id,
                     process_title=process_titles[server_job.process_id],
                     product_name=process_titles[server_job.process_id],
-                    comment=self.tr("Importé depuis le serveur"),
+                    comment=server_job.job_name or self.tr("Importé depuis le serveur"),
+                    created_iso=server_job.created or "",
                     last_known_status=server_job.status,
                 )
             )

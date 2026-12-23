@@ -1224,8 +1224,12 @@ class GpfExtractionDialog(QDialog):
                 )
                 return
 
+        # Le commentaire devient aussi le nom du job côté service.
+        job_name = self.txt_comment.text().strip()
+        if job_name and remaining_bodies:
+            job_name += f" (lot 1/{len(remaining_bodies) + 1})"
         try:
-            job = self.client.execute(self.selected_process.id, body)
+            job = self.client.execute_named(self.selected_process.id, body, job_name)
         except (ApiRequestError, ConnectionError) as exc:
             message = self.tr("Le lancement de l'extraction a échoué.")
             # Conseil selon le code HTTP, dont la piste « fusion » pour un HTTP 500 (constaté en

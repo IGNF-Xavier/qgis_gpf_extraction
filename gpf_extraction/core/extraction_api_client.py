@@ -26,6 +26,11 @@ from .job_registry import download_in_progress
 from .models import JobResult, JobStatus, ProcessDetails, ProcessSummary
 
 
+#: Lecture de la liste des jobs : taille d'une page et nombre maximal de pages suivies.
+_JOBS_PAGE_SIZE = 100
+_MAX_JOB_PAGES = 50
+
+
 def _ensure_ok(response: HttpResponse, method: str, url: str) -> HttpResponse:
     if not response.ok:
         raise ApiRequestError(method, url, response.status_code, response.body)
@@ -105,6 +110,24 @@ class ExtractionApiClient:
         _ensure_ok(response, "POST", url)
         return JobStatus.from_json(_parse_json(response, url))
 
+    def execute_named(self, process_id: str, body: dict, job_name: str = "") -> JobStatus:
+        """`execute` en donnant au job un nom (`outputs.jobName`), visible sur tous les postes.
+
+        Un nom déjà présent dans `body` (édition avancée) est conservé. Si le service refuse la
+        requête (HTTP 400) alors qu'un nom a été ajouté, elle est renvoyée telle qu'à l'origine :
+        un nom ne doit jamais empêcher une extraction.
+        """
+        outputs = body.get("outputs")
+        name = (job_name or "").strip()
+        if not name or not isinstance(outputs, dict) or outputs.get("jobName"):
+            return self.execute(process_id, body)
+        try:
+            return self.execute(process_id, {**body, "outputs": {**outputs, "jobName": name}})
+        except ApiRequestError as exc:
+            if exc.status_code != 400:
+                raise
+            return self.execute(process_id, body)
+
     def get_job(self, job_id: str) -> JobStatus:
         """Récupère le statut d'un job."""
         url = f"{self._api_base}/jobs/{job_id}"
@@ -112,28 +135,30 @@ class ExtractionApiClient:
         return JobStatus.from_json(_parse_json(response, url))
 
     def list_jobs(self, limit: int = 50) -> list[JobStatus]:
-        """Liste les jobs de l'utilisateur authentifié, tels que connus par
-        le serveur.
+        """Les `limit` jobs les plus récents de l'utilisateur authentifié, tels que connus du serveur.
 
-        Utile pour retrouver un job non suivi localement (ex. lancé avant
-        une mise à jour du plugin, ou depuis une autre installation) : le
-        registre local (`core/job_registry.py`) ne mémorise que les jobs
-        lancés depuis ce poste, alors qu'un job continue d'exister côté
-        serveur indépendamment de ce suivi.
+        Utile pour retrouver un job non suivi localement (lancé avant une mise à jour du plugin ou
+        depuis un autre poste). Le service renvoie les jobs du plus ancien au plus récent, sans total
+        ni tri : toutes les pages sont lues (liens `next`) avant de garder les derniers. Demander une
+        page hors limite provoque une erreur, d'où l'arrêt dès qu'aucun lien `next` n'est annoncé.
 
-        :param limit: nombre maximum de jobs renvoyés, defaults to 50
-        :type limit: int, optional
-
-        :return: jobs connus du serveur, les plus récents en premier.
+        :return: jobs, les plus récents en premier.
         :rtype: list[JobStatus]
         """
-        url = f"{self._api_base}/jobs?limit={limit}"
-        response = _ensure_ok(self._network.get(url), "GET", url)
-        payload = _parse_json(response, url)
-        raw_items = payload.get("jobs") if isinstance(payload, dict) else payload
-        if not isinstance(raw_items, list):
-            return []
-        return [JobStatus.from_json(item) for item in raw_items]
+        jobs: list[JobStatus] = []
+        for page in range(1, _MAX_JOB_PAGES + 1):
+            url = f"{self._api_base}/jobs?page={page}&limit={_JOBS_PAGE_SIZE}"
+            response = _ensure_ok(self._network.get(url), "GET", url)
+            payload = _parse_json(response, url)
+            raw_items = payload.get("jobs") if isinstance(payload, dict) else payload
+            if not isinstance(raw_items, list) or not raw_items:
+                break
+            jobs.extend(JobStatus.from_json(item) for item in raw_items)
+            links = payload.get("links") if isinstance(payload, dict) else None
+            if not any(isinstance(link, dict) and link.get("rel") == "next" for link in links or []):
+                break
+        jobs.sort(key=lambda job: job.created or "", reverse=True)
+        return jobs[:limit]
 
     def get_job_results(self, job_id: str) -> JobResult:
         """Récupère le résultat d'un job terminé avec succès.
