@@ -55,5 +55,6 @@ copy("utility/icons", "utility/icons");
 cpSync(join(root, "index.html"), join(dist, "index.html"));
 cpSync(join(root, "style.css"), join(dist, "style.css"));
 cpSync(join(root, "aide.html"), join(dist, "aide.html"));
+cpSync(join(root, "aide.js"), join(dist, "aide.js"));
 cpSync(join(root, "aide"), join(dist, "aide"), { recursive: true });
 console.log("Site construit dans", dist);

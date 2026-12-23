@@ -120,6 +120,7 @@ Unreleased
 ## Web 0.9.1 - 2026-12-24 [EXPERIMENTAL] (plugin unchanged, still 3.10.0)
 
 - Fix downloading results from the web page: the service now answers `403 Forbidden` to the result feed and files without authentication. The page sends the token (to the service host only) and saves the files itself
+- Documentation rewritten: QGIS plugin first, then the web page, with a side menu and screenshots
 
 ## 3.10.0 - 2026-12-23 [EXPERIMENTAL] (web 0.9.0 + documentation)
 
