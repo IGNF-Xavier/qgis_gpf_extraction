@@ -117,6 +117,10 @@ Unreleased
 - Authentication: a Bearer token pasted by hand (kept in memory, or in `sessionStorage` on request, never `localStorage`; sent only to `data.geopf.fr`). Verified against the real services: CORS is open on the extraction API, geocoding, WFS, WMTS and downloads, but the public `gpf-swagger` OAuth2 client refuses a redirect to another origin (HTTP 400) and has the device flow disabled — so automatic login needs a dedicated client registered on the Géoplateforme side. The Authorization Code + PKCE code is already in place, inactive until `OIDC.clientId` is set in `web/js/config.js` (the PKCE challenge is checked against the RFC 7636 test vector)
 - 27 unit tests (`node --test web/tests/`) run in CI before each deployment (`.github/workflows/web-pages.yml`), which publishes only the site files
 
+## Web 0.9.1 - 2026-12-24 [EXPERIMENTAL] (plugin unchanged, still 3.10.0)
+
+- Fix downloading results from the web page: the service now answers `403 Forbidden` to the result feed and files without authentication. The page sends the token (to the service host only) and saves the files itself
+
 ## 3.10.0 - 2026-12-23 [EXPERIMENTAL] (web 0.9.0 + documentation)
 
 - Checked against the extraction API 1.20.4 (the plugin was written against 1.0.0)

@@ -27,6 +27,7 @@ pre {
 /* Produits (boutons radio) et tables */
 .products .fr-radio-group + .fr-radio-group { margin-top: 0.75rem; }
 .tables { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: 0.25rem 1rem; margin: 0.75rem 0; }
+.tables > * { min-width: 0; overflow-wrap: anywhere; }
 
 /* Table : case à cocher + accès « Colonnes et filtre » ; éditeur affiché sous la grille */
 .theme-group { margin: 0.75rem 0 0.25rem; }

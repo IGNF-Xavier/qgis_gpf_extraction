@@ -1156,10 +1156,10 @@ function renderResult(result) {
   const wrap = el("div");
   const list = el("ul", { className: "files" });
   for (const file of result.files) {
-    const link = el("a", { href: file.href, textContent: file.filename, rel: "noopener", target: "_blank" });
-    link.setAttribute("download", file.filename);
-    link.className = "fr-link fr-icon-download-line fr-link--icon-left";
-    list.append(el("li", {}, link, el("span", { className: "fr-hint-text", textContent: file.size ? ` — ${formatSize(file.size)}` : "" })));
+    const button = el("button", { type: "button", textContent: file.filename });
+    button.className = "fr-btn fr-btn--tertiary-no-outline fr-btn--sm fr-btn--icon-left fr-icon-download-line";
+    button.addEventListener("click", () => downloadFile(file, button));
+    list.append(el("li", {}, button, el("span", { className: "fr-hint-text", textContent: file.size ? ` — ${formatSize(file.size)}` : "" })));
   }
   wrap.append(list);
   if (result.summary) wrap.append(el("p", { className: "fr-text--sm", textContent: result.summary }));
@@ -1171,6 +1171,41 @@ function renderResult(result) {
 
 const formatSize = (bytes) =>
   bytes >= 1e9 ? `${(bytes / 1e9).toFixed(2)} Go` : bytes >= 1e6 ? `${(bytes / 1e6).toFixed(1)} Mo` : `${Math.max(1, Math.round(bytes / 1e3))} Ko`;
+
+// Le service exige le jeton pour les fichiers : la page les demande elle-même, puis les enregistre.
+// Quand le navigateur le permet, l'écriture se fait au fil de l'eau (gros fichiers).
+async function downloadFile(file, button) {
+  button.disabled = true;
+  button.textContent = `${file.filename} — téléchargement…`;
+  try {
+    let target = null;
+    if (window.showSaveFilePicker) {
+      try {
+        // Avant toute attente réseau : le navigateur exige que ce soit la suite directe du clic.
+        target = await window.showSaveFilePicker({ suggestedName: file.filename });
+      } catch (error) {
+        if (error.name === "AbortError") return;
+      }
+    }
+    const response = await api.fetchFile(file.href);
+    if (target) {
+      await response.body.pipeTo(await target.createWritable());
+    } else {
+      const url = URL.createObjectURL(await response.blob());
+      const link = el("a", { href: url });
+      link.setAttribute("download", file.filename);
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    }
+  } catch (error) {
+    showError(error);
+  } finally {
+    button.disabled = false;
+    button.textContent = file.filename;
+  }
+}
 
 async function refreshJob(jobId, interactive = false) {
   const job = state.jobs.find((j) => j.jobId === jobId);
