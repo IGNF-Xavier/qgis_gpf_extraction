@@ -22,6 +22,7 @@ from ..network.http_client import HttpResponse, NetworkClient
 from .atom_feed import DownloadEntry, parse_download_entries
 from .constants import DEFAULT_API_BASE
 from .exceptions import ApiRequestError, JobFailedError
+from .job_log import failure_log, redact_secrets
 from .job_registry import download_in_progress
 from .models import JobResult, JobStatus, ProcessDetails, ProcessSummary
 
@@ -172,16 +173,32 @@ class ExtractionApiClient:
     def get_job_results(self, job_id: str) -> JobResult:
         """Récupère le résultat d'un job terminé avec succès.
 
-        :raises JobFailedError: si le job n'est pas (encore) terminé avec succès.
+        :raises JobFailedError: si le job n'est pas (encore) terminé avec succès ; pour un job en
+            échec, son attribut `log` contient le journal du traitement.
         """
         url = f"{self._api_base}/jobs/{job_id}/results"
         response = self._network.get(url)
         if response.status_code in (404, 410, 500):
             raise JobFailedError(
-                f"Résultat du job {job_id} indisponible (HTTP {response.status_code})."
+                f"Résultat du job {job_id} indisponible (HTTP {response.status_code}).",
+                log=failure_log(response.body) if response.status_code == 500 else "",
             )
         _ensure_ok(response, "GET", url)
         return JobResult.from_json(_parse_json(response, url))
+
+    def get_job_failure_log(self, job_id: str) -> str:
+        """Journal du traitement d'un job en échec (chaîne vide si le service n'en fournit pas).
+
+        Le service le place dans la réponse d'erreur (HTTP 500) de `/results`, cf. `core/job_log.py`.
+
+        :raises ApiRequestError: autre refus (ex. 401, ou 404 / 410 si le job a disparu).
+        """
+        url = f"{self._api_base}/jobs/{job_id}/results"
+        response = self._network.get(url)
+        if response.status_code == 500:
+            return failure_log(response.body)
+        _ensure_ok(response, "GET", url)
+        return redact_secrets(JobResult.from_json(_parse_json(response, url)).logs)
 
     def delete_job(self, job_id: str) -> None:
         """Annule un job en cours et/ou supprime ses résultats."""

@@ -14,7 +14,7 @@ import json
 
 from qgis.testing import start_app, unittest
 
-from gpf_extraction.core.exceptions import ApiRequestError
+from gpf_extraction.core.exceptions import ApiRequestError, JobFailedError
 from gpf_extraction.core.extraction_api_client import ExtractionApiClient
 from gpf_extraction.network.http_client import HttpResponse
 
@@ -55,6 +55,45 @@ def job(number):
 
 
 BODY = {"inputs": {"format": "GPKG"}, "outputs": {"extractedData": {}}}
+
+
+class AnsweringNetwork:
+    """Répond toujours la même chose."""
+
+    def __init__(self, status, payload):
+        self.answer = response(status, payload)
+        self.gets = []
+
+    def get(self, url, **_kwargs):
+        self.gets.append(url)
+        return self.answer
+
+
+FAILED_PAYLOAD = {"title": "Job en erreur", "status": 500, "detail": "Étape 1\nErreur : colonne inconnue\n"}
+
+
+class TestJobFailureLog(unittest.TestCase):
+    def test_log_is_the_detail_of_the_error(self):
+        network = AnsweringNetwork(500, FAILED_PAYLOAD)
+        self.assertEqual(client(network).get_job_failure_log("j1"), "Étape 1\nErreur : colonne inconnue")
+        self.assertTrue(network.gets[0].endswith("/jobs/j1/results"))
+
+    def test_results_of_a_failed_job_keep_the_log(self):
+        with self.assertRaises(JobFailedError) as raised:
+            client(AnsweringNetwork(500, FAILED_PAYLOAD)).get_job_results("j1")
+        self.assertIn("colonne inconnue", raised.exception.log)
+
+    def test_a_missing_job_is_an_error_not_a_log(self):
+        for status in (401, 404, 410):
+            with self.assertRaises(ApiRequestError) as raised:
+                client(AnsweringNetwork(status, {"detail": "non"})).get_job_failure_log("j1")
+            self.assertEqual(raised.exception.status_code, status)
+        with self.assertRaises(JobFailedError) as raised:
+            client(AnsweringNetwork(410, {"detail": "supprimé"})).get_job_results("j1")
+        self.assertEqual(raised.exception.log, "")
+
+    def test_successful_answer_gives_its_logs(self):
+        self.assertEqual(client(AnsweringNetwork(200, {"logs": "fin"})).get_job_failure_log("j1"), "fin")
 
 
 class TestApiClient(unittest.TestCase):

@@ -167,6 +167,8 @@ class JobMonitorDialog(QDialog):
             result = self._client.get_job_results(self._job.job_id)
         except (ApiRequestError, JobFailedError) as exc:
             self._append_log(self.tr("Impossible de récupérer le résultat : {}").format(exc))
+            if getattr(exc, "log", ""):
+                self._append_log(exc.log)
             self._notify(False, self.tr("terminée, mais le résultat n'a pas pu être récupéré"))
             self._finish_as_closable()
             return
@@ -337,8 +339,33 @@ class JobMonitorDialog(QDialog):
         self._append_log(
             self.tr("L'extraction a échoué (statut : {}).").format(self._job.status)
         )
+        log_text = self._append_failure_log()
         self._notify(False, self.tr("en échec (statut : {})").format(self._job.status))
         self._finish_as_closable()
+        if log_text:
+            # Ajouté après `_finish_as_closable`, qui vide la barre de boutons.
+            self.btn_copy_log = self.button_box.addButton(
+                self.tr("Copier le journal"), QDialogButtonBox.ButtonRole.ActionRole
+            )
+            self.btn_copy_log.clicked.connect(lambda: QApplication.clipboard().setText(log_text))
+
+    def _append_failure_log(self) -> str:
+        """Affiche le journal du traitement d'un job en échec et le renvoie ("" s'il n'y en a pas).
+        Un job annulé (DISMISSED) n'en a pas."""
+        if self._job.status.upper() != "FAILED":
+            return ""
+        try:
+            log_text = self._client.get_job_failure_log(self._job.job_id)
+        except (ApiRequestError, ConnectionError) as exc:
+            self._append_log(self.tr("Journal du traitement indisponible : {}").format(exc))
+            return ""
+        if not log_text:
+            self._append_log(self.tr("Le service n'a fourni aucun journal pour ce job."))
+            return ""
+        self.resize(max(self.width(), 640), max(self.height(), 420))
+        self._append_log(self.tr("Journal du traitement :"))
+        self._append_log(log_text)
+        return log_text
 
     def _continue_batches(self) -> None:
         """Extraction découpée en lots : le job est terminé (ou en échec), le suivant peut partir —

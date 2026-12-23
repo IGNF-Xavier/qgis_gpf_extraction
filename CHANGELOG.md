@@ -117,6 +117,11 @@ Unreleased
 - Authentication: a Bearer token pasted by hand (kept in memory, or in `sessionStorage` on request, never `localStorage`; sent only to `data.geopf.fr`). Verified against the real services: CORS is open on the extraction API, geocoding, WFS, WMTS and downloads, but the public `gpf-swagger` OAuth2 client refuses a redirect to another origin (HTTP 400) and has the device flow disabled — so automatic login needs a dedicated client registered on the Géoplateforme side. The Authorization Code + PKCE code is already in place, inactive until `OIDC.clientId` is set in `web/js/config.js` (the PKCE challenge is checked against the RFC 7636 test vector)
 - 27 unit tests (`node --test web/tests/`) run in CI before each deployment (`.github/workflows/web-pages.yml`), which publishes only the site files
 
+## 3.11.0 - 2026-12-24 [EXPERIMENTAL] (web 0.10.0)
+
+- The reason why a job failed can now be read and copied: the service puts the processing log in the error it answers to `GET /jobs/{jobID}/results`. Plugin: the monitoring window shows it ("Copier le journal") and the jobs window has a "Journal..." button; Processing algorithm: it is written to the algorithm's log; web page: "Voir le journal" on a failed job. Anything that looks like a sign-in token is masked
+- The service writes its processing log as a list on a single line: it is shown one entry per line
+
 ## Web 0.9.1 - 2026-12-24 [EXPERIMENTAL] (plugin unchanged, still 3.10.0)
 
 - Fix downloading results from the web page: the service now answers `403 Forbidden` to the result feed and files without authentication. The page sends the token (to the service host only) and saves the files itself

@@ -95,6 +95,21 @@ function showError(error, context = {}) {
 }
 $("errorCopy").addEventListener("click", (e) => copyText($("errorReport").value, e.currentTarget));
 
+// Journal d'un job en échec, à lire et à copier.
+async function showJobLog(job) {
+  try {
+    const log = await api.getJobFailureLog(job.jobId);
+    $("logJob").textContent = `Job ${job.jobId}`;
+    $("logText").value = log || "Le service n'a fourni aucun journal pour ce job.";
+    $("logCopy").hidden = !log;
+    if (window.dsfr) window.dsfr($("logDialog")).modal.disclose();
+    else $("logDialog").showModal(); // DSFR indisponible : fenêtre native (Échap pour fermer)
+  } catch (error) {
+    showError(error);
+  }
+}
+$("logCopy").addEventListener("click", (e) => copyText($("logText").value, e.currentTarget));
+
 // ------------------------------------------------------------------ 1. Connexion
 function refreshAuthUI() {
   const status = $("authStatus");
@@ -1123,6 +1138,7 @@ function trackedJobCard(job) {
   button("Rafraîchir", () => refreshJob(job.jobId, true));
   if (isRunning(status)) button("Annuler", () => cancelJob(job));
   if (isSuccessful(status)) button("Résultats", () => showResults(job), false);
+  if (status === "failed") button("Voir le journal", () => showJobLog(job));
   button("Oublier", () => forgetJob(job.jobId));
   const card = el("div", { className: "job" }, jobHeader(job.title || job.processId, status), meta, actions);
   const result = state.results.get(job.jobId);
@@ -1370,6 +1386,7 @@ function serverJobCard(job) {
   const meta = el("p", { className: "fr-text--sm fr-mb-1w", textContent: `${job.jobId} · ${date}${job.message ? ` · ${job.message}` : ""}` });
   const { actions, button } = jobActions();
   if (isSuccessful(status)) button("Résultats", () => showResults(job), false);
+  if (status === "failed") button("Voir le journal", () => showJobLog(job));
   if (!state.jobs.some((j) => j.jobId === job.jobId)) button("Suivre", () => followJob(job));
   const card = el("div", { className: "job" }, jobHeader(processTitle(job.processId), status), meta);
   if (actions.children.length) card.append(actions);

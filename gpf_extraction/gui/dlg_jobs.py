@@ -33,6 +33,7 @@ from gpf_extraction.core.extraction_api_client import ExtractionApiClient
 from gpf_extraction.core.gpkg_merge import build_generation_report, count_layers, remove_empty_layers
 from gpf_extraction.core.job_registry import JobRegistry, TrackedJob
 from gpf_extraction.core.models import DEFAULT_OUTPUT_IDS
+from gpf_extraction.gui.dlg_job_log import JobLogDialog
 from gpf_extraction.gui.job_result_loader import load_results
 from gpf_extraction.toolbelt import PlgLogger, PlgOptionsManager
 
@@ -96,6 +97,13 @@ class JobsDialog(QDialog):
         self.btn_download = QPushButton(self.tr("Télécharger le résultat"))
         self.btn_download.clicked.connect(self._download_selected)
         buttons_layout.addWidget(self.btn_download)
+
+        self.btn_log = QPushButton(self.tr("Journal..."))
+        self.btn_log.setToolTip(
+            self.tr("Affiche le journal du traitement d'un job en échec, pour le lire ou le copier.")
+        )
+        self.btn_log.clicked.connect(self._show_log_selected)
+        buttons_layout.addWidget(self.btn_log)
 
         self.btn_relaunch = QPushButton(self.tr("Relancer..."))
         self.btn_relaunch.setToolTip(
@@ -208,6 +216,7 @@ class JobsDialog(QDialog):
             and not job.downloaded_path
             and (job.last_known_status or "").upper() == "SUCCESSFUL"
         )
+        self.btn_log.setEnabled(job is not None and (job.last_known_status or "").upper() == "FAILED")
         self.btn_open_folder.setEnabled(job is not None and bool(job.downloaded_path))
         self.btn_forget.setEnabled(job is not None)
         self.btn_relaunch.setEnabled(job is not None)
@@ -352,6 +361,29 @@ class JobsDialog(QDialog):
             return
         JobRegistry.update_job(job.job_id, last_known_status=status.status)
         self._reload_table()
+
+    def _show_log_selected(self) -> None:
+        job = self._selected_job()
+        client = self._get_client()
+        if job is None or client is None:
+            return
+        try:
+            log_text = client.get_job_failure_log(job.job_id)
+        except (ApiRequestError, ConnectionError) as exc:
+            QMessageBox.warning(
+                self,
+                self.tr("Erreur"),
+                self.tr("Impossible de récupérer le journal du job :\n{}").format(exc),
+            )
+            return
+        if not log_text:
+            QMessageBox.information(
+                self,
+                self.tr("Journal indisponible"),
+                self.tr("Le service n'a fourni aucun journal pour ce job."),
+            )
+            return
+        JobLogDialog(job.job_id, log_text, parent=self).exec()
 
     def _download_selected(self) -> None:
         job = self._selected_job()

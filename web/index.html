@@ -344,6 +344,35 @@ for cid, cfg in am.availableAuthMethodConfigs().items():
   </div>
 </dialog>
 
+<!-- Journal d'un job en échec -->
+<dialog id="logDialog" class="fr-modal" aria-labelledby="logTitle" role="dialog">
+  <div class="fr-container fr-container--fluid fr-container-md">
+    <div class="fr-grid-row fr-grid-row--center">
+      <div class="fr-col-12 fr-col-md-10 fr-col-lg-8">
+        <div class="fr-modal__body">
+          <div class="fr-modal__header">
+            <button class="fr-btn--close fr-btn" aria-controls="logDialog" title="Fermer" type="button">Fermer</button>
+          </div>
+          <div class="fr-modal__content">
+            <h2 id="logTitle" class="fr-modal__title">Journal du job en échec</h2>
+            <p id="logJob" class="fr-text--sm"></p>
+            <div class="fr-input-group">
+              <label class="fr-label sr-only" for="logText">Journal du traitement</label>
+              <textarea class="fr-input mono" id="logText" readonly rows="14" spellcheck="false"></textarea>
+            </div>
+          </div>
+          <div class="fr-modal__footer">
+            <ul class="fr-btns-group fr-btns-group--right fr-btns-group--inline-reverse fr-btns-group--inline-lg">
+              <li><button id="logCopy" type="button" class="fr-btn">Copier le journal</button></li>
+              <li><button class="fr-btn fr-btn--secondary" aria-controls="logDialog" type="button">Fermer</button></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</dialog>
+
 <!-- Paramètres d'affichage (thème clair / sombre) -->
 <dialog id="fr-theme-modal" class="fr-modal" aria-labelledby="fr-theme-modal-title" role="dialog">
   <div class="fr-container fr-container--fluid fr-container-md">

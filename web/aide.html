@@ -194,9 +194,9 @@
         <figure class="shot">
           <img src="aide/qgis-suivi.png" width="560" height="320" loading="lazy" alt="Fenêtre de suivi d'un job en cours">
         </figure>
-        <p>Le menu « Jobs en cours... » retrouve vos jobs ; « Importer les jobs du serveur » ajoute ceux lancés ailleurs. « Relancer... » demande à nouveau la même chose (tables, zone, filtres, format), après confirmation.</p>
+        <p>Le menu « Jobs en cours... » retrouve vos jobs ; « Importer les jobs du serveur » ajoute ceux lancés ailleurs. « Relancer... » demande à nouveau la même chose (tables, zone, filtres, format), après confirmation. Pour un job en échec, « Journal... » affiche le journal du traitement, à lire ou copier.</p>
         <figure class="shot">
-          <a href="aide/qgis-jobs.png"><img src="aide/qgis-jobs.png" width="1000" height="360" loading="lazy" alt="Fenêtre des jobs : un job prêt à télécharger, un job en cours et les boutons d'action"></a>
+          <a href="aide/qgis-jobs.png"><img src="aide/qgis-jobs.png" width="1000" height="360" loading="lazy" alt="Fenêtre des jobs : un job prêt à télécharger, un job en cours, un job échoué sélectionné et le bouton Journal"></a>
         </figure>
 
         <h3 class="fr-h5" id="qgis-resultat">7. Le résultat</h3>
@@ -207,7 +207,7 @@
         </figure>
 
         <h3 class="fr-h5" id="qgis-traitement">8. La Boîte à outils</h3>
-        <p>Le même traitement existe dans la Boîte à outils (« Extraire depuis la Géoplateforme »), pour l'intégrer à un modèle ou l'exécuter en série. Connectez-vous d'abord depuis la fenêtre du plugin.</p>
+        <p>Le même traitement existe dans la Boîte à outils (« Extraire depuis la Géoplateforme »), pour l'intégrer à un modèle ou l'exécuter en série. Connectez-vous d'abord depuis la fenêtre du plugin. Si le job échoue, son journal est écrit dans celui du traitement.</p>
         <figure class="shot">
           <a href="aide/qgis-traitement.png"><img src="aide/qgis-traitement.png" width="1745" height="830" loading="lazy" alt="Traitement Extraire depuis la Géoplateforme : produit, tables, zone, emprise, format, projection et dossier de résultat"></a>
         </figure>
@@ -261,7 +261,7 @@
         </figure>
 
         <h3 class="fr-h5" id="web-jobs">6. Jobs et fichiers</h3>
-        <p>Le suivi est automatique. Quand le job est terminé, cliquez sur « Résultats », puis sur le nom d'un fichier pour l'enregistrer. « Jobs du serveur » montre tous les jobs de votre compte, y compris ceux lancés ailleurs : « Suivre » en ajoute un à votre suivi.</p>
+        <p>Le suivi est automatique. Quand le job est terminé, cliquez sur « Résultats », puis sur le nom d'un fichier pour l'enregistrer. « Jobs du serveur » montre tous les jobs de votre compte, y compris ceux lancés ailleurs : « Suivre » en ajoute un à votre suivi. Sur un job en échec, « Voir le journal » affiche le journal du traitement, à copier si besoin.</p>
         <figure class="shot">
           <a href="aide/web-jobs.jpg"><img src="aide/web-jobs.jpg" width="1050" height="785" loading="lazy" alt="Étape Jobs : un job en cours, un job terminé et ses fichiers à télécharger"></a>
         </figure>
@@ -296,7 +296,7 @@
                 <tr><th scope="row">Erreur 429</th><td>Un job est déjà en cours : attendez sa fin.</td></tr>
                 <tr><th scope="row">Erreur 500 au lancement</th><td>La requête est peut-être trop lourde : revenez au contour « Automatique », demandez moins de tables, ou décochez la fusion en un seul fichier.</td></tr>
                 <tr><th scope="row">Erreur 500 en annulant</th><td>Le traitement a déjà commencé sur le serveur : le job ira à son terme.</td></tr>
-                <tr><th scope="row">Job « en erreur »</th><td>Le journal du traitement est dans la réponse de <code>GET /jobs/{jobID}/results</code>, consultable depuis la <a href="https://data.geopf.fr/extraction/swagger-ui/index.html">documentation interactive du service</a>.</td></tr>
+                <tr><th scope="row">Job « en erreur »</th><td>Lisez et copiez le journal du traitement. Page web : « Voir le journal » sur le job. Plugin : il s'affiche dans la fenêtre de suivi (« Copier le journal ») ; plus tard, « Journal... » dans la fenêtre des jobs. Boîte à outils : il est écrit dans le journal du traitement.</td></tr>
                 <tr><th scope="row">Job « en cours » depuis très longtemps</th><td>Le service ne le met pas toujours en échec : essayez de l'annuler, puis relancez.</td></tr>
                 <tr><th scope="row">Table absente du résultat dans QGIS</th><td>Aucun objet de cette table dans la zone : le plugin retire les tables vides après le téléchargement.</td></tr>
                 <tr><th scope="row">Les valeurs de <code>fid</code> diffèrent d'une extraction à l'autre</th><td><code>fid</code> est renuméroté dans chaque fichier. Pour la BD TOPO®, reliez les données par <code>cleabs</code>.</td></tr>
