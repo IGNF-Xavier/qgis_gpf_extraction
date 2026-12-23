@@ -114,16 +114,46 @@ export class ExtractionApi {
     await this._request("DELETE", `${this.base}/jobs/${jobId}`);
   }
 
-  // Le lien `extractData` renvoie un flux Atom listant les fichiers (sans authentification).
+  // Le jeton n'est joint qu'aux adresses du service lui-même, jamais à un hôte tiers.
+  _sameHost(href) {
+    try {
+      return new URL(href).origin === new URL(this.base).origin;
+    } catch {
+      return false;
+    }
+  }
+
+  _downloadInit(href, method = "GET") {
+    const token = this.getToken();
+    return { method, headers: token && this._sameHost(href) ? { Authorization: `Bearer ${token}` } : {} };
+  }
+
+  // Le lien `extractData` renvoie un flux Atom listant les fichiers. Le flux et les fichiers
+  // exigent le jeton (HTTP 403 sans lui).
   async resolveDownloadFiles(extractDataHref) {
-    const response = await this._request("GET", extractDataHref, { accept: "application/atom+xml", auth: false });
+    const response = await this._request("GET", extractDataHref, {
+      accept: "application/atom+xml",
+      auth: this._sameHost(extractDataHref),
+    });
     return parseAtomEntries(await response.text());
+  }
+
+  // Réponse d'un fichier de résultat, pour l'enregistrer (un simple lien ne porterait pas le jeton).
+  async fetchFile(href) {
+    let response;
+    try {
+      response = await this.fetch(href, this._downloadInit(href));
+    } catch (cause) {
+      throw new ApiError("GET", href, 0, `Requête impossible (réseau ou CORS) : ${cause.message}`);
+    }
+    if (!response.ok) throw new ApiError("GET", href, response.status, await response.text());
+    return response;
   }
 
   // Taille d'un fichier de résultat, si le serveur l'expose (best-effort : null sinon).
   async fileSize(href) {
     try {
-      const response = await this.fetch(href, { method: "HEAD" });
+      const response = await this.fetch(href, this._downloadInit(href, "HEAD"));
       const length = response.ok ? response.headers.get("content-length") : null;
       return length ? Number(length) : null;
     } catch {
@@ -134,7 +164,7 @@ export class ExtractionApi {
   // Petit fichier JSON de métadonnées (extraction.json) : null en cas d'échec.
   async fetchJson(href) {
     try {
-      const response = await this.fetch(href);
+      const response = await this.fetch(href, this._downloadInit(href));
       return response.ok ? await response.json() : null;
     } catch {
       return null;

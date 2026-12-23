@@ -27,6 +27,7 @@ pre {
 /* Produits (boutons radio) et tables */
 .products .fr-radio-group + .fr-radio-group { margin-top: 0.75rem; }
 .tables { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: 0.25rem 1rem; margin: 0.75rem 0; }
+.tables > * { min-width: 0; overflow-wrap: anywhere; }
 
 /* Table : case à cocher + accès « Colonnes et filtre » ; éditeur affiché sous la grille */
 .theme-group { margin: 0.75rem 0 0.25rem; }
@@ -54,6 +55,13 @@ pre {
 .job .files li { margin: 0.25rem 0; }
 
 /* Page de documentation */
-.doc section { max-width: 52rem; margin-bottom: 2.5rem; }
+.doc section { max-width: 52rem; margin-bottom: 3rem; }
+.doc section, .doc h3[id] { scroll-margin-top: 1rem; }
+.doc h3[id] { margin-top: 2rem; }
 .doc .shot { margin: 0 0 1.5rem; }
-.doc .shot img { max-width: 100%; height: auto; border: 1px solid var(--border-default-grey); border-radius: 4px; }
+.doc .shot img { display: block; max-width: 100%; height: auto; border: 1px solid var(--border-default-grey); border-radius: 4px; }
+.doc .shot--medium img { max-width: min(100%, 30rem); }
+.doc .shot--tiny img { width: 11.7rem; }
+.doc .fr-table table { width: 100%; }
+.doc .fr-table th, .doc .fr-table td { white-space: normal; vertical-align: top; }
+.doc .fr-sidemenu__link { min-height: 0; padding-top: 0.3rem; padding-bottom: 0.3rem; }

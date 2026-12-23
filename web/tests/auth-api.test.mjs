@@ -46,7 +46,7 @@ test("jeton : mémorisé en sessionStorage seulement sur demande, jamais autreme
 
 const response = (status, body) => ({ ok: status < 400, status, text: async () => (typeof body === "string" ? body : JSON.stringify(body)), json: async () => body });
 
-test("API : en-tête Authorization seulement quand un jeton existe, jamais pour les téléchargements", async () => {
+test("API : en-tête Authorization seulement quand un jeton existe, et seulement vers le service", async () => {
   const calls = [];
   const fetchImpl = async (url, init) => { calls.push({ url, init }); return response(200, { processes: [{ id: "p", title: "P" }] }); };
   let token = "";
@@ -56,15 +56,30 @@ test("API : en-tête Authorization seulement quand un jeton existe, jamais pour 
   token = "secret";
   await api.listProcesses();
   assert.equal(calls[1].init.headers.Authorization, "Bearer secret");
-  // Téléchargement (flux Atom des résultats) : jamais d'en-tête d'autorisation, même avec un jeton.
+  // Résultats (flux Atom, fichiers, métadonnées) : le service exige le jeton ; un hôte tiers ne le reçoit jamais.
   const feedCalls = [];
   const feedApi = new ExtractionApi({
+    base: "https://data.example/extraction",
     getToken: () => "secret",
     fetchImpl: async (url, init) => { feedCalls.push({ url, init }); return response(200, "<feed/>"); },
   });
-  await feedApi.resolveDownloadFiles("https://h/data");
-  assert.equal(feedCalls[0].init.headers.Authorization, undefined);
+  await feedApi.resolveDownloadFiles("https://data.example/extraction/telechargement/resource/x/data");
+  await feedApi.fetchFile("https://data.example/extraction/telechargement/download/x/data.gpkg");
+  await feedApi.fetchJson("https://data.example/extraction/telechargement/download/x/extraction.json");
+  await feedApi.fileSize("https://data.example/extraction/telechargement/download/x/data.gpkg");
+  for (const call of feedCalls) assert.equal(call.init.headers.Authorization, "Bearer secret");
   assert.equal(feedCalls[0].init.headers.Accept, "application/atom+xml");
+  assert.equal(feedCalls[3].init.method, "HEAD");
+  feedCalls.length = 0;
+  await feedApi.resolveDownloadFiles("https://ailleurs.example/data");
+  await feedApi.fetchFile("https://ailleurs.example/data.gpkg");
+  await feedApi.fileSize("https://ailleurs.example/data.gpkg");
+  for (const call of feedCalls) assert.equal(call.init.headers.Authorization, undefined);
+});
+
+test("API : un fichier refusé remonte en erreur avec le code HTTP", async () => {
+  const api = new ExtractionApi({ getToken: () => "secret", fetchImpl: async () => response(403, "Forbidden") });
+  await assert.rejects(api.fetchFile("https://data.geopf.fr/x"), (error) => error instanceof ApiError && error.status === 403);
 });
 
 test("ApiError : rapport copiable (requête + réponse), sans jeton", async () => {
