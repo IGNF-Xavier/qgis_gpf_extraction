@@ -25,6 +25,11 @@ class AuthenticationError(Exception):
 class JobFailedError(Exception):
     """Le job d'extraction s'est terminé en échec (FAILED) ou a été supprimé."""
 
+    def __init__(self, message: str, log: str = ""):
+        super().__init__(message)
+        #: Journal du traitement fourni par le service (vide s'il n'y en a pas).
+        self.log = log
+
 
 class AdminBoundaryNotFoundError(Exception):
     """Aucune entité administrative ne correspond à la recherche."""

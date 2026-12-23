@@ -1,6 +1,7 @@
 // Client de l'API d'extraction de la Géoplateforme (OGC API - Processes).
 
 import { API_BASE } from "./config.js";
+import { failureLog, redactSecrets } from "./job-log.js";
 import { parseAtomEntries, parseJob, parseProcessDetails, parseProcessSummary, parseStoredData } from "./models.js";
 
 // Erreur d'API, avec de quoi rejouer ou signaler la requête telle quelle (jamais le jeton).
@@ -108,6 +109,17 @@ export class ExtractionApi {
     const data = await this._json("GET", `${this.base}/jobs/${jobId}/results`);
     const href = (data.extractData && data.extractData.href) || null;
     return { logs: String(data.logs || ""), extractDataHref: href, raw: data };
+  }
+
+  // Journal du traitement d'un job en échec ("" si le service n'en fournit pas), sans le jeton.
+  async getJobFailureLog(jobId) {
+    try {
+      const { logs } = await this.getJobResults(jobId);
+      return redactSecrets(logs, this.getToken()).trim();
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 500) return failureLog(error.body, this.getToken());
+      throw error;
+    }
   }
 
   async deleteJob(jobId) {

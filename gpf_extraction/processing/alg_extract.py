@@ -167,6 +167,21 @@ class ExtractAlgorithm(QgsProcessingAlgorithm):
             self.tr("Choisissez une zone ou une emprise : sans emprise, le service extrairait le produit entier.")
         )
 
+    def _report_failure_log(self, client, job, feedback) -> None:
+        """Écrit le journal d'un job en échec dans celui du traitement, d'où il peut être copié.
+        Un job annulé (DISMISSED) n'en a pas."""
+        if job.status.upper() != "FAILED":
+            return
+        try:
+            log_text = client.get_job_failure_log(job.job_id)
+        except (ApiRequestError, ConnectionError) as exc:
+            feedback.pushWarning(self.tr("Journal du traitement indisponible : {}").format(exc))
+            return
+        if log_text:
+            feedback.reportError(self.tr("Journal du traitement :\n{}").format(log_text))
+        else:
+            feedback.pushInfo(self.tr("Le service n'a fourni aucun journal pour ce job."))
+
     def processAlgorithm(self, parameters, context, feedback):
         settings = PlgOptionsManager.get_plg_settings()
         auth_id = PlgOptionsManager.connected_auth_id()
@@ -250,12 +265,15 @@ class ExtractAlgorithm(QgsProcessingAlgorithm):
                 continue
             feedback.pushInfo(self.tr("Statut : {}").format(job.status))
         if job.is_failed:
+            self._report_failure_log(client, job, feedback)
             raise QgsProcessingException(self.tr("L'extraction a échoué (statut : {}).").format(job.status))
 
         # -- Résultat ----------------------------------------------------------
         try:
             result = client.get_job_results(job.job_id)
         except (ApiRequestError, JobFailedError) as exc:
+            if getattr(exc, "log", ""):
+                feedback.reportError(self.tr("Journal du traitement :\n{}").format(exc.log))
             raise QgsProcessingException(self.tr("Résultat indisponible : {}").format(exc)) from exc
         if not result.extract_data_href:
             raise QgsProcessingException(self.tr("Aucun fichier de résultat renvoyé par le service."))

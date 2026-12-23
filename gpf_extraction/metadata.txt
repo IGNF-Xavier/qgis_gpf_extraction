@@ -22,8 +22,9 @@ qgisMinimumVersion=3.16
 qgisMaximumVersion=4.99
 
 # versioning
-version=3.10.0
+version=3.11.0
 changelog=
+    3.11.0 the log of a failed job can be read and copied (monitoring window, "Journal..." in the jobs window, Processing algorithm log)
     3.10.0 "Relancer..." in the jobs window; job names; all jobs imported, most recent first; a deleted sign-in configuration counts as not connected; documentation and tutorial page
     3.9.1 extent modes folded: only the chosen mode is shown; empty rectangle fields instead of ±1.8e308
     3.9.0 tables grouped by theme for BD TOPO products (Administratif, Bâti, Transport...), a theme's checkbox ticks all its tables; classification shared with the web page, unknown tables go into "Autres"
