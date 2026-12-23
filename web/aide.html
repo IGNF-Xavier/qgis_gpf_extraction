@@ -78,6 +78,7 @@
     <h2 class="fr-h4">Avant de commencer</h2>
     <ul>
       <li>Un <strong>compte Géoplateforme</strong> donnant accès à au moins un produit d'extraction.</li>
+      <li>Pour QGIS : une <strong>configuration d'authentification</strong> Géoplateforme enregistrée dans QGIS, par exemple celle que crée le plugin officiel QGIS Géoplateforme quand vous vous y connectez.</li>
       <li><strong>Un seul job à la fois</strong> par compte : une nouvelle extraction attend la fin de la précédente.</li>
       <li>Une <strong>emprise</strong> est toujours demandée.</li>
       <li>Un job tourne sur le serveur : vous pouvez fermer la page ou QGIS et le retrouver ensuite (sauf extraction découpée en lots, qui a besoin de rester ouverte jusqu'au dernier lot).</li>
@@ -130,7 +131,12 @@
     </ol>
 
     <h3 class="fr-h6">2. Se connecter</h3>
-    <p>Cliquez sur « Se connecter... », puis connectez-vous avec votre compte ou choisissez une configuration d'authentification QGIS existante (celle du plugin Géoplateforme convient).</p>
+    <ol>
+      <li>Connectez-vous d'abord dans le plugin officiel QGIS Géoplateforme (ou préparez votre propre configuration OAuth2 dans QGIS).</li>
+      <li>Dans GPF Extraction, cliquez sur « Se connecter... ».</li>
+      <li>Choisissez la configuration dans la liste (souvent nommée <code>geoplateforme_cfg</code>), puis « Utiliser cette configuration ».</li>
+    </ol>
+    <p>La fenêtre affiche alors « Connecté à la Géoplateforme ». La connexion directe avec identifiant et mot de passe n'est pas encore disponible dans ce plugin : le bouton correspondant est grisé.</p>
 
     <h3 class="fr-h6">3. Choisir l'emprise</h3>
     <p>Trois modes, un seul déplié à la fois : rectangle (carte affichée, emprise d'une couche, dessin ou saisie), emprise administrative, ou couche de polygones du projet (toutes ses entités, ou seulement celles sélectionnées).</p>
@@ -182,7 +188,7 @@
           <caption class="sr-only">Problèmes courants et solutions</caption>
           <thead><tr><th scope="col">Ce que vous voyez</th><th scope="col">Que faire</th></tr></thead>
           <tbody>
-            <tr><th scope="row">Erreur 401</th><td>Le jeton ou la session a expiré : collez un nouveau jeton, ou reconnectez-vous dans QGIS.</td></tr>
+            <tr><th scope="row">Erreur 401</th><td>Le jeton ou la session a expiré. Sur le web, collez un nouveau jeton. Dans QGIS, reconnectez-vous dans le plugin Géoplateforme, puis cliquez sur « Changer de compte... » dans GPF Extraction et reprenez la configuration.</td></tr>
             <tr><th scope="row">Erreur 403</th><td>Votre compte n'a pas accès à ce produit.</td></tr>
             <tr><th scope="row">Erreur 429</th><td>Un job est déjà en cours : attendez sa fin ou annulez-le.</td></tr>
             <tr><th scope="row">Erreur 500 au lancement</th><td>La requête est peut-être trop lourde : revenez au contour « Automatique », demandez moins de tables, ou décochez la fusion en un seul fichier.</td></tr>
