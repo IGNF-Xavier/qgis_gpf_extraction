@@ -3,7 +3,8 @@
 Interface web **expérimentale et non officielle** pour le service d'extraction de la
 Géoplateforme : même périmètre fonctionnel que le plugin QGIS, sans rien à installer.
 
-Publiée par GitHub Pages : <https://ignf-xavier.github.io/qgis_gpf_extraction/>
+Publiée par GitHub Pages : <https://ignf-xavier.github.io/qgis_gpf_extraction/>, avec sa documentation
+et son tutoriel (web et plugin) : `aide.html`, captures dans `aide/`.
 
 ## Ce qu'elle fait
 

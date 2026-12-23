@@ -55,7 +55,9 @@ def launch_next_batch(client, project, parent=None) -> bool:
     body = state["bodies"][0]
     log = PlgLogger().log
     try:
-        job = client.execute(state["process_id"], body)
+        comment = options.get("comment", "")
+        job_name = f"{comment} (lot {index}/{total})" if comment else ""
+        job = client.execute_named(state["process_id"], body, job_name)
     except ApiRequestError as exc:
         if exc.status_code == 429:
             log(message=f"Lot {index}/{total} : un job est déjà en cours, nouvelle tentative dans 15 s")

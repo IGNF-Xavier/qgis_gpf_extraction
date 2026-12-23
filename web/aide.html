@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="fr" data-fr-scheme="system">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Documentation et tutoriel — GPF Extraction</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%23000091'/%3E%3Cpath d='M4 11V5h5M4 8h4M10 11l2-3-2-3' stroke='white' stroke-width='1.3' fill='none'/%3E%3C/svg%3E">
+  <meta name="description" content="Documentation et tutoriel de GPF Extraction : extraire la BD TOPO® et d'autres produits de la Géoplateforme, depuis le navigateur ou depuis QGIS.">
+  <link rel="stylesheet" href="dsfr/dsfr.min.css">
+  <link rel="stylesheet" href="dsfr/utility/icons/icons.min.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="fr-skiplinks">
+  <nav class="fr-container" role="navigation" aria-label="Accès rapide">
+    <ul class="fr-skiplinks__list">
+      <li><a class="fr-link" href="#content">Contenu</a></li>
+    </ul>
+  </nav>
+</div>
+
+<header role="banner" class="fr-header">
+  <div class="fr-header__body">
+    <div class="fr-container">
+      <div class="fr-header__body-row">
+        <div class="fr-header__brand">
+          <div class="fr-header__service">
+            <a href="." title="Accueil — GPF Extraction">
+              <p class="fr-header__service-title">GPF Extraction <span class="fr-badge fr-badge--sm fr-badge--green-emeraude">Expérimental</span></p>
+            </a>
+            <p class="fr-header__service-tagline">Documentation et tutoriel</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main id="content" role="main" class="fr-container fr-my-4w doc">
+  <p><a class="fr-link fr-icon-arrow-left-line fr-link--icon-left" href=".">Ouvrir l'interface web</a></p>
+  <h1 class="fr-h2">Documentation et tutoriel</h1>
+  <div class="fr-alert fr-alert--warning fr-alert--sm fr-mb-3w">
+    <p>Outils expérimentaux et non officiels, indépendants de l'IGN : pas de revue de code externe ni de processus de publication.</p>
+  </div>
+
+  <nav class="fr-summary fr-mb-4w" aria-labelledby="sommaire">
+    <p class="fr-summary__title" id="sommaire">Sommaire</p>
+    <ol>
+      <li><a class="fr-summary__link" href="#presentation">À quoi ça sert</a></li>
+      <li><a class="fr-summary__link" href="#prerequis">Avant de commencer</a></li>
+      <li><a class="fr-summary__link" href="#web">Tutoriel : depuis le navigateur</a></li>
+      <li><a class="fr-summary__link" href="#qgis">Tutoriel : depuis QGIS</a></li>
+      <li><a class="fr-summary__link" href="#reference">Pour aller plus loin</a></li>
+      <li><a class="fr-summary__link" href="#depannage">En cas de problème</a></li>
+    </ol>
+  </nav>
+
+  <section id="presentation">
+    <h2 class="fr-h4">À quoi ça sert</h2>
+    <p>GPF Extraction demande au service d'extraction de la Géoplateforme les données d'une zone : la BD TOPO® et les autres produits auxquels votre compte a accès. Vous choisissez la zone, le produit, les tables ; le service prépare les fichiers, que vous téléchargez.</p>
+    <div class="fr-table fr-table--sm">
+      <div class="fr-table__wrapper"><div class="fr-table__container"><div class="fr-table__content">
+        <table>
+          <caption class="sr-only">Comparaison de l'interface web et du plugin QGIS</caption>
+          <thead><tr><th scope="col"></th><th scope="col">Interface web</th><th scope="col">Plugin QGIS</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Installation</th><td>Aucune</td><td>Fichier ZIP à installer dans QGIS</td></tr>
+            <tr><th scope="row">Connexion</th><td>Jeton collé à la main</td><td>Configuration d'authentification QGIS</td></tr>
+            <tr><th scope="row">Emprise</th><td>Commune, département, région, préréglages, rectangle, fichier GeoJSON</td><td>Commune, département, région, préréglages, rectangle, couche de polygones du projet</td></tr>
+            <tr><th scope="row">Résultat</th><td>Liens de téléchargement</td><td>Téléchargement, ajout au projet, styles, découpe à l'emprise</td></tr>
+          </tbody>
+        </table>
+      </div></div></div>
+    </div>
+  </section>
+
+  <section id="prerequis">
+    <h2 class="fr-h4">Avant de commencer</h2>
+    <ul>
+      <li>Un <strong>compte Géoplateforme</strong> donnant accès à au moins un produit d'extraction.</li>
+      <li>Pour QGIS : une <strong>configuration d'authentification</strong> Géoplateforme enregistrée dans QGIS, par exemple celle que crée le plugin officiel QGIS Géoplateforme quand vous vous y connectez.</li>
+      <li><strong>Un seul job à la fois</strong> par compte : une nouvelle extraction attend la fin de la précédente.</li>
+      <li>Une <strong>emprise</strong> est toujours demandée.</li>
+      <li>Un job tourne sur le serveur : vous pouvez fermer la page ou QGIS et le retrouver ensuite (sauf extraction découpée en lots, qui a besoin de rester ouverte jusqu'au dernier lot).</li>
+    </ul>
+  </section>
+
+  <section id="web">
+    <h2 class="fr-h4">Tutoriel : depuis le navigateur</h2>
+    <p>Objectif : récupérer les bâtiments d'une commune en GeoPackage.</p>
+
+    <h3 class="fr-h6">1. Connexion</h3>
+    <ol>
+      <li>Ouvrez <a href=".">l'interface web</a>, étape « Connexion ».</li>
+      <li>Collez un jeton d'accès puis cliquez sur « Utiliser ce jeton ». La rubrique « Comment obtenir un jeton ? » de la même étape explique comment le récupérer, depuis QGIS ou depuis la documentation interactive du service.</li>
+    </ol>
+    <p>Le jeton est temporaire. Il reste dans votre navigateur et n'est envoyé qu'à <code>data.geopf.fr</code>. Ne le communiquez à personne.</p>
+
+    <h3 class="fr-h6">2. Emprise</h3>
+    <ol>
+      <li>Onglet « Recherche administrative » : tapez le nom de la commune et choisissez-la dans la liste.</li>
+      <li>La carte affiche son contour. Laissez « Contour envoyé au serveur » sur « Automatique ».</li>
+    </ol>
+    <p>Autres possibilités : un préréglage (France métropolitaine, chacun des cinq départements d'outre-mer), un rectangle dessiné ou saisi, ou un fichier GeoJSON de polygones, lu dans votre navigateur sans être envoyé ailleurs.</p>
+
+    <h3 class="fr-h6">3. Produit</h3>
+    <p>Choisissez la BD TOPO®. La zone « Filtrer les produits » aide à la trouver.</p>
+
+    <h3 class="fr-h6">4. Paramètres</h3>
+    <ol>
+      <li>Tables : dépliez le thème « Bâti » et cochez <code>batiment</code>. La case d'un thème coche toutes ses tables.</li>
+      <li>Format : GeoPackage. Projection : celle de la donnée est proposée par défaut.</li>
+      <li>Gardez le prédicat « Intersects » : les objets qui touchent la zone sont conservés.</li>
+    </ol>
+
+    <h3 class="fr-h6">5. Requête et lancement</h3>
+    <p>Vérifiez le résumé, puis cliquez sur « Lancer l'extraction ». La requête envoyée est affichée ; vous pouvez la copier en JSON ou en commande <code>curl</code>.</p>
+
+    <h3 class="fr-h6">6. Jobs</h3>
+    <p>Le suivi est automatique. Quand le job est terminé, les liens de téléchargement apparaissent. La liste « Jobs du serveur » montre tous les jobs de votre compte, y compris ceux lancés ailleurs : « Suivre » en ajoute un à votre suivi.</p>
+  </section>
+
+  <section id="qgis">
+    <h2 class="fr-h4">Tutoriel : depuis QGIS</h2>
+
+    <h3 class="fr-h6">1. Installer</h3>
+    <ol>
+      <li>Téléchargez le fichier ZIP de la dernière version sur la <a href="https://github.com/IGNF-Xavier/qgis_gpf_extraction/releases">page des versions</a>.</li>
+      <li>Dans QGIS : menu Extensions, « Installer/Gérer les extensions », « Installer depuis un ZIP ».</li>
+      <li>Ouvrez GPF Extraction depuis la barre d'outils ou le menu Extensions.</li>
+    </ol>
+
+    <h3 class="fr-h6">2. Se connecter</h3>
+    <ol>
+      <li>Connectez-vous d'abord dans le plugin officiel QGIS Géoplateforme (ou préparez votre propre configuration OAuth2 dans QGIS).</li>
+      <li>Dans GPF Extraction, cliquez sur « Se connecter... ».</li>
+      <li>Choisissez la configuration dans la liste (souvent nommée <code>geoplateforme_cfg</code>), puis « Utiliser cette configuration ».</li>
+    </ol>
+    <p>La fenêtre affiche alors « Connecté à la Géoplateforme ». La connexion directe avec identifiant et mot de passe n'est pas encore disponible dans ce plugin : le bouton correspondant est grisé.</p>
+
+    <h3 class="fr-h6">3. Choisir l'emprise</h3>
+    <p>Trois modes, un seul déplié à la fois : rectangle (carte affichée, emprise d'une couche, dessin ou saisie), emprise administrative, ou couche de polygones du projet (toutes ses entités, ou seulement celles sélectionnées).</p>
+    <figure class="shot"><img src="aide/plugin-emprise.png" alt="Bloc Emprise du plugin, mode emprise administrative : recherche d'une commune, préréglages, prédicats géométriques" width="663" height="351"></figure>
+    <p>La case « Afficher sur la carte l'emprise envoyée au serveur » montre ce qui part réellement.</p>
+
+    <h3 class="fr-h6">4. Choisir le produit et les tables</h3>
+    <p>Sélectionnez le produit, puis cochez les tables. Pour la BD TOPO®, elles sont classées par thème.</p>
+    <figure class="shot"><img src="aide/plugin-tables.png" alt="Liste des tables de la BD TOPO classées par thème, avec le nombre de tables cochées par thème" width="620" height="300"></figure>
+
+    <h3 class="fr-h6">5. Limiter les colonnes et les objets (facultatif)</h3>
+    <p>Sélectionnez une table puis « Colonnes et filtre... » (ou double-cliquez dessus). Décochez les colonnes inutiles et ajoutez des conditions, par exemple « hauteur est supérieur à 10 ». L'onglet « Expression QGIS » permet d'écrire une expression, traduite en SQL pour le service.</p>
+    <figure class="shot"><img src="aide/plugin-filtre.png" alt="Fenêtre Colonnes et filtre d'une table : colonnes à exporter et condition hauteur supérieure à 10" width="680" height="520"></figure>
+
+    <h3 class="fr-h6">6. Préparer le résultat</h3>
+    <ul>
+      <li><strong>Dossier de sortie</strong> : choisissez-en un. Par défaut, les fichiers vont dans le dossier temporaire du système, qui peut être vidé.</li>
+      <li><strong>Commentaire</strong> : sert à retrouver le job, et devient son nom sur le service.</li>
+      <li><strong>Nom du GeoPackage</strong>, ajout au projet, découpe des couches à l'emprise : au choix.</li>
+    </ul>
+
+    <h3 class="fr-h6">7. Lancer et suivre</h3>
+    <p>Le bouton OK lance l'extraction et ouvre la fenêtre de suivi. <strong>Fermer cette fenêtre n'arrête pas le job</strong> ; son bouton « Annuler », si. Le menu « Jobs en cours... » retrouve vos jobs ; « Importer les jobs du serveur » ajoute ceux lancés ailleurs. « Relancer... » lance à nouveau la même demande (tables, zone, filtres, format), après confirmation.</p>
+    <figure class="shot"><img src="aide/plugin-jobs.png" alt="Fenêtre des jobs : un job prêt à télécharger et un job en cours, avec les boutons Importer les jobs du serveur, Rafraîchir le statut, Télécharger le résultat, Relancer, Ouvrir le dossier et Oublier" width="980" height="280"></figure>
+    <p>Le même traitement existe dans la Boîte à outils (« Extraire depuis la Géoplateforme »), pour l'intégrer à un modèle ou l'exécuter en série. Connectez-vous d'abord depuis la fenêtre du plugin.</p>
+  </section>
+
+  <section id="reference">
+    <h2 class="fr-h4">Pour aller plus loin</h2>
+
+    <h3 class="fr-h6">Contour et taille de la requête</h3>
+    <p>Le contour de la zone est recopié dans le filtre de chaque table : un contour très détaillé (côtes, archipels) avec beaucoup de tables dépasse vite ce que le service accepte (environ 256 Ko). En mode « Automatique », le contour est envoyé tel quel s'il passe, sinon simplifié en l'élargissant (rien n'est rogné au bord), sinon remplacé par des rectangles. Une case peut aussi proposer de découper la demande en plusieurs extractions, lancées l'une après l'autre.</p>
+
+    <h3 class="fr-h6">Filtres sur les valeurs</h3>
+    <p>Opérateurs disponibles selon le type de la colonne : égal, différent, inférieur, supérieur (et leurs variantes « ou égal »), contient, commence par, fait partie de la liste, est vide, n'est pas vide. Les conditions se combinent en ET ou en OU et peuvent être groupées. Le filtre s'ajoute à la zone géographique.</p>
+
+    <h3 class="fr-h6">Prédicats géométriques</h3>
+    <p>Plusieurs prédicats cochés sont combinés en OU. « Contains », « Within », « Touches », « Crosses », « Overlaps » et « Equals » impliquent « Intersects » : cochés avec lui, ils ne changent rien au résultat.</p>
+
+    <h3 class="fr-h6">Durée de conservation</h3>
+    <p>Les résultats sont gardés 168 heures par défaut. Le champ de durée accepte de 7 à 336 heures. Téléchargez-les avant.</p>
+  </section>
+
+  <section id="depannage">
+    <h2 class="fr-h4">En cas de problème</h2>
+    <div class="fr-table fr-table--sm">
+      <div class="fr-table__wrapper"><div class="fr-table__container"><div class="fr-table__content">
+        <table>
+          <caption class="sr-only">Problèmes courants et solutions</caption>
+          <thead><tr><th scope="col">Ce que vous voyez</th><th scope="col">Que faire</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Erreur 401</th><td>Le jeton ou la session a expiré. Sur le web, collez un nouveau jeton. Dans QGIS, reconnectez-vous dans le plugin Géoplateforme, puis cliquez sur « Changer de compte... » dans GPF Extraction et reprenez la configuration.</td></tr>
+            <tr><th scope="row">Erreur 403</th><td>Votre compte n'a pas accès à ce produit.</td></tr>
+            <tr><th scope="row">Erreur 429</th><td>Un job est déjà en cours : attendez sa fin ou annulez-le.</td></tr>
+            <tr><th scope="row">Erreur 500 au lancement</th><td>La requête est peut-être trop lourde : revenez au contour « Automatique », demandez moins de tables, ou décochez la fusion en un seul fichier.</td></tr>
+            <tr><th scope="row">Job « en cours » depuis très longtemps</th><td>Le service ne le met pas toujours en échec : annulez-le, puis relancez.</td></tr>
+            <tr><th scope="row">Tables vides « sans géométrie » dans QGIS</th><td>Aucun objet dans la zone pour ces tables. Le plugin les retire après le téléchargement.</td></tr>
+            <tr><th scope="row">Les valeurs de <code>fid</code> diffèrent d'une extraction à l'autre</th><td><code>fid</code> est renuméroté dans chaque fichier. Pour la BD TOPO®, reliez les données par <code>cleabs</code>.</td></tr>
+          </tbody>
+        </table>
+      </div></div></div>
+    </div>
+    <p>Toute erreur du service s'affiche avec la requête envoyée et la réponse reçue, copiables. Vous pouvez les joindre à un <a href="https://github.com/IGNF-Xavier/qgis_gpf_extraction/issues">signalement</a> (elles ne contiennent pas votre jeton).</p>
+  </section>
+</main>
+
+<script type="module" src="dsfr/dsfr.module.min.js"></script>
+</body>
+</html>

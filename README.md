@@ -9,6 +9,8 @@
 > attendez-vous à des aspérités, et signalez tout comportement inattendu
 > via une [issue](https://github.com/IGNF-Xavier/qgis_gpf_extraction/issues).
 
+**Documentation et tutoriel : <https://ignf-xavier.github.io/qgis_gpf_extraction/aide.html>**
+
 ## À quoi sert ce plugin
 
 Il permet d'extraire la BD TOPO® et tout autre produit de la Géoplateforme

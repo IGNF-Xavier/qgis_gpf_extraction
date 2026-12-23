@@ -499,12 +499,13 @@ class GpfExtractionDialog(QDialog):
 
     def _refresh_auth_status(self) -> None:
         settings = self.plg_settings_mngr.get_plg_settings()
-        connected = bool(settings.qgis_auth_id)
+        auth_id = self.plg_settings_mngr.connected_auth_id()
+        connected = bool(auth_id)
         if connected:
             self.lbl_auth_status.setText(self.tr("Connecté à la Géoplateforme."))
             self.btn_connect.setText(self.tr("Changer de compte..."))
             self.client = ExtractionApiClient(
-                authcfg=settings.qgis_auth_id, api_base=settings.api_base
+                authcfg=auth_id, api_base=settings.api_base
             )
             self._load_processes()
         else:
@@ -1224,8 +1225,12 @@ class GpfExtractionDialog(QDialog):
                 )
                 return
 
+        # Le commentaire devient aussi le nom du job côté service.
+        job_name = self.txt_comment.text().strip()
+        if job_name and remaining_bodies:
+            job_name += f" (lot 1/{len(remaining_bodies) + 1})"
         try:
-            job = self.client.execute(self.selected_process.id, body)
+            job = self.client.execute_named(self.selected_process.id, body, job_name)
         except (ApiRequestError, ConnectionError) as exc:
             message = self.tr("Le lancement de l'extraction a échoué.")
             # Conseil selon le code HTTP, dont la piste « fusion » pour un HTTP 500 (constaté en

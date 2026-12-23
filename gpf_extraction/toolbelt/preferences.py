@@ -43,6 +43,20 @@ class PlgSettingsStructure:
 
 class PlgOptionsManager:
     @staticmethod
+    def connected_auth_id() -> str:
+        """Identifiant de la configuration d'authentification à utiliser, ou "" si aucune.
+
+        Une configuration enregistrée mais supprimée depuis de QGIS compte comme absente :
+        l'utiliser ne produirait que des erreurs 401.
+        """
+        from qgis.core import QgsApplication
+
+        auth_id = PlgOptionsManager.get_plg_settings().qgis_auth_id
+        if auth_id and auth_id in QgsApplication.authManager().configIds():
+            return auth_id
+        return ""
+
+    @staticmethod
     def disconnect(delete_config: bool = False) -> None:
         """Déconnecte l'utilisateur en oubliant la configuration d'authentification
         utilisée.

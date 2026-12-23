@@ -52,3 +52,8 @@ pre {
 .job header { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: center; justify-content: space-between; }
 .job .files { margin: 0.5rem 0; padding-left: 0; list-style: none; }
 .job .files li { margin: 0.25rem 0; }
+
+/* Page de documentation */
+.doc section { max-width: 52rem; margin-bottom: 2.5rem; }
+.doc .shot { margin: 0 0 1.5rem; }
+.doc .shot img { max-width: 100%; height: auto; border: 1px solid var(--border-default-grey); border-radius: 4px; }

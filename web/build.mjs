@@ -3,7 +3,7 @@
 //  - thème DSFR des extensions (css/Dsfr.css) → dist/geopf-dsfr.css ;
 //  - DSFR (CSS, JS, fontes, icônes) copié depuis node_modules, donc servi par le site lui-même
 //    (aucun CDN) ;
-//  - index.html et style.css tels quels.
+//  - index.html, style.css, la documentation (aide.html et ses captures) tels quels.
 import { build } from "esbuild";
 import { cpSync, mkdirSync, rmSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -54,4 +54,6 @@ copy("utility/icons", "utility/icons");
 
 cpSync(join(root, "index.html"), join(dist, "index.html"));
 cpSync(join(root, "style.css"), join(dist, "style.css"));
+cpSync(join(root, "aide.html"), join(dist, "aide.html"));
+cpSync(join(root, "aide"), join(dist, "aide"), { recursive: true });
 console.log("Site construit dans", dist);

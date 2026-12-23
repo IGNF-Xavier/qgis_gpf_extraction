@@ -11,7 +11,7 @@ tags=vector, france, bdtopo, ign, export, ign france, géoplateforme, geoplatefo
 # credits and contact
 author=Jules GRILLOT (auteur original) ; Xavier THAUVIN (fork expérimental)
 email=jules.grillot@fdn.fr
-homepage=https://cartes.gouv.fr/aide/fr/guides-utilisateur/utiliser-les-services-de-la-geoplateforme/extraction/
+homepage=https://ignf-xavier.github.io/qgis_gpf_extraction/aide.html
 repository=https://github.com/IGNF-Xavier/qgis_gpf_extraction
 tracker=https://github.com/IGNF-Xavier/qgis_gpf_extraction/issues
 
@@ -22,8 +22,9 @@ qgisMinimumVersion=3.16
 qgisMaximumVersion=4.99
 
 # versioning
-version=3.9.1
+version=3.10.0
 changelog=
+    3.10.0 "Relancer..." in the jobs window; job names; all jobs imported, most recent first; a deleted sign-in configuration counts as not connected; documentation and tutorial page
     3.9.1 extent modes folded: only the chosen mode is shown; empty rectangle fields instead of ±1.8e308
     3.9.0 tables grouped by theme for BD TOPO products (Administratif, Bâti, Transport...), a theme's checkbox ticks all its tables; classification shared with the web page, unknown tables go into "Autres"
     3.8.0 value filter conditions combined with AND or OR, in groups each with its own combination; QGIS expression tab (typed or built with QGIS's expression builder) translated into SQL, with clear refusal of what the service cannot run
