@@ -11,7 +11,7 @@ tags=vector, france, bdtopo, ign, export, ign france, géoplateforme, geoplatefo
 # credits and contact
 author=Jules GRILLOT (auteur original) ; Xavier THAUVIN (fork expérimental)
 email=jules.grillot@fdn.fr
-homepage=https://cartes.gouv.fr/aide/fr/guides-utilisateur/utiliser-les-services-de-la-geoplateforme/extraction/
+homepage=https://ignf-xavier.github.io/qgis_gpf_extraction/aide.html
 repository=https://github.com/IGNF-Xavier/qgis_gpf_extraction
 tracker=https://github.com/IGNF-Xavier/qgis_gpf_extraction/issues
 
