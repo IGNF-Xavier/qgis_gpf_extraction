@@ -117,6 +117,13 @@ Unreleased
 - Authentication: a Bearer token pasted by hand (kept in memory, or in `sessionStorage` on request, never `localStorage`; sent only to `data.geopf.fr`). Verified against the real services: CORS is open on the extraction API, geocoding, WFS, WMTS and downloads, but the public `gpf-swagger` OAuth2 client refuses a redirect to another origin (HTTP 400) and has the device flow disabled — so automatic login needs a dedicated client registered on the Géoplateforme side. The Authorization Code + PKCE code is already in place, inactive until `OIDC.clientId` is set in `web/js/config.js` (the PKCE challenge is checked against the RFC 7636 test vector)
 - 27 unit tests (`node --test web/tests/`) run in CI before each deployment (`.github/workflows/web-pages.yml`), which publishes only the site files
 
+## 3.12.1 - 2026-12-24 [EXPERIMENTAL]
+
+- Documentation brought up to date: README files, help page, web page documentation and screenshots; the Sphinx usage pages described the former WFS plugin and now point to the online documentation
+- The plugin's built-in help page redirects to this documentation
+- The developer pages inherited from the former WFS plugin are removed
+- The tooltip of the clipping option says where the clipped layers are saved
+
 ## 3.12.0 - 2026-12-24 [EXPERIMENTAL]
 - "Relancer..." lets the new extraction be named (the original name is proposed).
 - The jobs window links a relaunched job and its origin, both ways, in a new "Relance" column.

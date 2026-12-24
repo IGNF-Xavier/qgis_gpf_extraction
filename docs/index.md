@@ -33,8 +33,6 @@ Utilisation <usage/en_how_to_use>
 caption: Contribution guide
 maxdepth: 1
 ---
-development/extraction_tool
-development/roadmap
 development/contribute
 development/environment
 development/documentation

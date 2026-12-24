@@ -15,9 +15,8 @@
 ### Pourquoi ?
 
 Cet outil permet d'extraire la BD TOPO® et les autres produits de la
-Géoplateforme auxquels votre compte cartes.gouv.fr a accès, via le nouveau
-[service d'extraction](https://cartes.gouv.fr/actualites/services-validation-et-extraction)
-de la Géoplateforme (une API OGC API - Processes, extraction asynchrone
+Géoplateforme auxquels votre compte a accès, via son nouveau
+service d'extraction (une API OGC API - Processes, extraction asynchrone
 par job) plutôt que l'ancien WFS anonyme.
 
 ### Comment l'utiliser
@@ -86,12 +85,14 @@ par job) plutôt que l'ancien WFS anonyme.
    messages QGIS, puis le résultat — renommé d'après ce que vous avez
    saisi dans « Nom du GeoPackage », le cas échéant (un fichier par table
    reçoit le nom de la table en suffixe) — est ajouté à votre projet,
-   découpé à l'emprise au préalable si demandé (le fichier téléchargé sur
-   disque garde toujours les géométries non découpées ; seule la couche
-   ajoutée au projet est découpée). Un éventuel style publié pour ce
+   découpé à l'emprise au préalable si demandé (les couches découpées sont
+   alors enregistrées dans un fichier `…_decoupe.gpkg` ; le fichier
+   téléchargé garde les géométries entières). Un éventuel style publié pour ce
    produit dans le catalogue de métadonnées (CSW) de la Géoplateforme est
    recherché et appliqué automatiquement par table — si plusieurs styles
-   correspondent à une même table, on vous demande lequel utiliser. *(Voir
+   correspondent à une même table, on vous demande lequel utiliser. Le style est
+   appliqué à toutes les échelles, les valeurs qu'il ne prévoit pas sont
+   dessinées en gris et les images manquantes remplacées par un point. *(Voir
    Limitations connues : cette recherche de style peut prendre environ 35
    secondes la première fois dans une session QGIS.)*
 
@@ -122,11 +123,14 @@ centaines. Le plugin le réduit donc avant l'envoi, et dit dans le dialogue ce q
 
 Un job continue de tourner sur le serveur de la Géoplateforme
 indépendamment de QGIS. L'entrée **« Jobs en cours »** du menu du plugin
-liste tous les jobs lancés depuis cette installation — leur statut (en
+liste tous les jobs lancés depuis cette installation, les plus récents en
+tête — leur statut (en
 cours / prêt à télécharger / téléchargé, avec son dossier de destination),
 un commentaire optionnel que vous pouvez renseigner au lancement pour les
 distinguer, et des actions pour rafraîchir leur statut, télécharger leur
-résultat, ouvrir leur dossier, ou les oublier.
+résultat, ouvrir leur dossier, ou les oublier. « Journal... » affiche le
+journal d'un job en échec ; « Relancer... » renvoie la même demande, sous le
+nom de votre choix, et la colonne « Relance » relie les deux jobs.
 
 Fermer QGIS ne fait rien perdre : le job continue sur le serveur et reste
 listé à la prochaine ouverture. Une confirmation n'est demandée que si un
@@ -198,6 +202,11 @@ couvert des deux testés) :
   style publié dans le paquet IGN correspondant (25 en ont un) — une
   absence réelle côté IGN, vérifiée une par une, pas un défaut de
   correspondance du plugin.
+- **Des styles qui cachent des objets** : toutes les règles sont limitées à
+  une plage d'échelles, aucune ne prévoit les valeurs non listées, des images
+  citées manquent dans le paquet, et deux fichiers ne définissent que des
+  étiquettes (le symbole par défaut de QGIS est alors gardé). Le plugin
+  complète les styles après les avoir appliqués.
 - **11 des 36 fichiers SLD** de ce même paquet ne correspondent à **aucune**
   des 59 tables (styles orphelins — catégories ou tables absentes de ce
   produit précis).
@@ -229,5 +238,5 @@ versions.
 
 ## Références
 
-- Documentation du service d'extraction : <https://cartes.gouv.fr/aide/fr/guides-utilisateur/utiliser-les-services-de-la-geoplateforme/extraction/>
+- Documentation et tutoriel du plugin : <https://ignf-xavier.github.io/qgis_gpf_extraction/aide.html>
 - Swagger du service d'extraction : <https://data.geopf.fr/extraction/swagger-ui/index.html>

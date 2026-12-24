@@ -458,7 +458,9 @@ class GpfExtractionDialog(QDialog):
                 "(ils ne font que sélectionner lesquelles inclure) : le serveur ne "
                 "propose pas non plus de découpage (ST_Intersection) — testé et "
                 "refusé côté API. Cette option effectue le découpage après coup, "
-                "dans QGIS, sur les couches téléchargées."
+                "dans QGIS, sur les couches téléchargées. Les couches découpées sont "
+                "enregistrées dans un fichier « …_decoupe.gpkg », à côté du fichier "
+                "téléchargé qui reste entier."
             )
         )
         output_layout.addWidget(self.chk_clip_to_extent)

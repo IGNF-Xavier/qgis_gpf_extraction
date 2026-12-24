@@ -15,8 +15,7 @@
 ### What's the point
 
 This tool lets you extract the BD TOPO® and other Géoplateforme products
-your cartes.gouv.fr account has access to, using the Géoplateforme's
-[extraction service](https://cartes.gouv.fr/actualites/services-validation-et-extraction)
+your account has access to, using the Géoplateforme's extraction service
 (an OGC API - Processes service, asynchronous job-based extraction) rather
 than the historical anonymous WFS.
 
@@ -77,11 +76,13 @@ than the historical anonymous WFS.
    the result — renamed to whatever you entered in "Nom du GeoPackage", if
    anything (one file per table gets its table name appended) — is added
    to your project, clipped to the extent first if you asked for it (the
-   downloaded file on disk always keeps the untrimmed geometries; only the
-   layer added to the project is trimmed). Any style published for the
+   clipped layers are then saved to a `…_decoupe.gpkg` file; the downloaded
+   file keeps the whole geometries). Any style published for the
    product on the Géoplateforme's metadata catalog (CSW) is looked up and
    applied automatically per table — if several styles could match a
-   table, you're asked which one to use. *(See Known limitations: this
+   table, you're asked which one to use. Styles are applied
+   at every scale, values they don't provide for are drawn in grey and
+   missing images are replaced by a dot. *(See Known limitations: this
    style lookup can take about 35 seconds the first time in a QGIS
    session.)*
 
@@ -111,10 +112,12 @@ therefore reduces it before sending, and says in the dialog what is actually sen
 
 A job keeps running on the Géoplateforme's server independently of QGIS.
 The **"Jobs en cours"** entry in the plugin's menu lists every job you've
-launched from this installation — its status (running / ready to
+launched from this installation, most recent first — its status (running / ready to
 download / downloaded, with its destination folder), an optional comment
 you can set when launching to tell jobs apart, and actions to refresh its
-status, download its result, open its folder, or forget it.
+status, download its result, open its folder, or forget it. "Journal..."
+shows the log of a failed job; "Relancer..." sends the same request again,
+under the name you choose, and the "Relance" column links the two jobs.
 
 Closing QGIS loses nothing: the job keeps running on the server and stays
 listed next time you open QGIS. You are only asked to confirm if a result
@@ -191,6 +194,10 @@ better-covered of the two products tested):
   **no** style published in the corresponding IGN package (25 do) — a
   genuine absence on IGN's side, verified one by one, not a plugin
   matching defect.
+- **Styles that hide features**: every rule is limited to a scale range, none
+  provides for unlisted values, some images they refer to are missing from the
+  package, and two files only define labels (QGIS's default symbol is then
+  kept). The plugin completes the styles after applying them.
 - **11 of the 36 SLD files** in that same package don't correspond to
   **any** of the 59 tables (orphan styles — categories or tables absent
   from this specific product).
@@ -220,5 +227,5 @@ See also the [CHANGELOG](../CHANGELOG.md) for the detailed version history.
 
 ## Reference
 
-- Extraction service documentation: <https://cartes.gouv.fr/aide/fr/guides-utilisateur/utiliser-les-services-de-la-geoplateforme/extraction/>
+- Plugin documentation and tutorial (in French): <https://ignf-xavier.github.io/qgis_gpf_extraction/aide.html>
 - Extraction service Swagger: <https://data.geopf.fr/extraction/swagger-ui/index.html>

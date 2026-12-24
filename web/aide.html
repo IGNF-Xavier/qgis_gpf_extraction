@@ -195,7 +195,7 @@
         <figure class="shot">
           <img src="aide/qgis-suivi.png" width="560" height="320" loading="lazy" alt="Fenêtre de suivi d'un job en cours">
         </figure>
-        <p>Le menu « Jobs en cours... » retrouve vos jobs ; « Importer les jobs du serveur » ajoute ceux lancés ailleurs. « Relancer... » demande à nouveau la même chose (tables, zone, filtres, format), après confirmation et avec le nom de votre choix. La colonne « Relance » relie alors les deux lignes : « Relancé : job … » sur celle d'origine, « Relance du job … » sur la nouvelle. Pour un job en échec, « Journal... » affiche le journal du traitement, à lire ou copier.</p>
+        <p>Le menu « Jobs en cours... » retrouve vos jobs, les plus récents en tête ; « Importer les jobs du serveur » ajoute ceux lancés ailleurs. « Relancer... » demande à nouveau la même chose (tables, zone, filtres, format), après confirmation et avec le nom de votre choix. La colonne « Relance » relie alors les deux lignes : « Relancé : job … » sur celle d'origine, « Relance du job … » sur la nouvelle. Pour un job en échec, « Journal... » affiche le journal du traitement, à lire ou copier.</p>
         <figure class="shot">
           <a href="aide/qgis-jobs.png"><img src="aide/qgis-jobs.png" width="1200" height="360" loading="lazy" alt="Fenêtre des jobs : un job prêt à télécharger, un job en cours, un job échoué sélectionné avec le bouton Journal, et sa relance notée dans la colonne Relance"></a>
         </figure>
@@ -299,6 +299,8 @@
                 <tr><th scope="row">Erreur 500 en annulant</th><td>Le traitement a déjà commencé sur le serveur : le job ira à son terme.</td></tr>
                 <tr><th scope="row">Job « en erreur »</th><td>Lisez et copiez le journal du traitement. Page web : « Voir le journal » sur le job. Plugin : il s'affiche dans la fenêtre de suivi (« Copier le journal ») ; plus tard, « Journal... » dans la fenêtre des jobs. Boîte à outils : il est écrit dans le journal du traitement.</td></tr>
                 <tr><th scope="row">Job « en cours » depuis très longtemps</th><td>Le service ne le met pas toujours en échec : essayez de l'annuler, puis relancez.</td></tr>
+                <tr><th scope="row">Objets dessinés en gris</th><td>Le style du catalogue ne prévoit pas leur valeur : ils sont rangés dans « Autres objets », en bas de la légende de la couche.</td></tr>
+                <tr><th scope="row">Objets invisibles ou « ? » sur une couche déjà dans un projet</th><td>La couche garde le style reçu avec une version antérieure à la 3.12.0 : retirez-la et ajoutez de nouveau le GeoPackage (symbole par défaut), ou refaites l'extraction.</td></tr>
                 <tr><th scope="row">Table absente du résultat dans QGIS</th><td>Aucun objet de cette table dans la zone : le plugin retire les tables vides après le téléchargement.</td></tr>
                 <tr><th scope="row">Les valeurs de <code>fid</code> diffèrent d'une extraction à l'autre</th><td><code>fid</code> est renuméroté dans chaque fichier. Pour la BD TOPO®, reliez les données par <code>cleabs</code>.</td></tr>
               </tbody>
