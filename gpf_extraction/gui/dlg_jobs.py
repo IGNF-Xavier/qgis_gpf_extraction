@@ -20,7 +20,9 @@ from qgis.PyQt.QtWidgets import (
     QDialog,
     QHBoxLayout,
     QHeaderView,
+    QInputDialog,
     QLabel,
+    QLineEdit,
     QMessageBox,
     QPushButton,
     QTableWidget,
@@ -37,10 +39,18 @@ from gpf_extraction.gui.dlg_job_log import JobLogDialog
 from gpf_extraction.gui.job_result_loader import load_results
 from gpf_extraction.toolbelt import PlgLogger, PlgOptionsManager
 
-_COLUMNS = ("Titre", "Commentaire", "Identifiant du job", "État", "Créé le")
+_COLUMNS = ("Titre", "Commentaire", "Identifiant du job", "État", "Relance", "Créé le")
 
 _RUNNING_STATUSES = ("RUNNING", "ACCEPTED", "WAITING", "PROGRESS")
-_FAILED_STATUSES = ("FAILED", "DISMISSED")
+
+
+def _created_at(job: TrackedJob) -> datetime:
+    """Date de création d'un job, pour le tri (les jobs sans date lisible en dernier)."""
+    try:
+        created = datetime.fromisoformat(job.created_iso.replace("Z", "+00:00"))
+    except ValueError:
+        return datetime.min.replace(tzinfo=timezone.utc)
+    return created if created.tzinfo else created.replace(tzinfo=timezone.utc)
 
 
 class JobsDialog(QDialog):
@@ -69,6 +79,7 @@ class JobsDialog(QDialog):
         self.table.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
         self.table.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
         self.table.horizontalHeader().setSectionResizeMode(3, QHeaderView.ResizeMode.Stretch)
+        self.table.horizontalHeader().setSectionResizeMode(4, QHeaderView.ResizeMode.ResizeToContents)
         # Par défaut, QTableWidget étire la dernière colonne pour occuper
         # tout l'espace restant et empêche son redimensionnement manuel :
         # désactivé pour que la colonne "Créé le" reste redimensionnable.
@@ -176,8 +187,10 @@ class JobsDialog(QDialog):
         if job.downloaded_path:
             return self.tr("Téléchargé → {}").format(job.downloaded_path)
         status = (job.last_known_status or "").upper()
-        if status in _FAILED_STATUSES:
+        if status == "FAILED":
             return self.tr("Échoué ({})").format(job.last_known_status)
+        if status == "DISMISSED":
+            return self.tr("Annulé")
         if status == "SUCCESSFUL":
             return self.tr("Prêt à télécharger")
         if status in _RUNNING_STATUSES:
@@ -185,21 +198,41 @@ class JobsDialog(QDialog):
         return self.tr("Statut inconnu (rafraîchir)")
 
     def _reload_table(self) -> None:
-        jobs = JobRegistry.list_jobs()
+        jobs = sorted(JobRegistry.list_jobs(), key=_created_at, reverse=True)
+        relaunches: dict[str, list[str]] = {}
+        for job in jobs:
+            if job.relaunched_from:
+                relaunches.setdefault(job.relaunched_from, []).append(job.job_id)
         self.table.setRowCount(len(jobs))
         for row, job in enumerate(jobs):
+            note, details = self._relaunch_note(job, relaunches.get(job.job_id, []))
             values = (
                 job.process_title or job.product_name or "-",
                 job.comment or "",
                 job.job_id,
                 self._status_label(job),
+                note,
                 job.created_iso,
             )
             for col, value in enumerate(values):
                 item = QTableWidgetItem(value)
                 item.setData(1000, job.job_id)  # Qt.UserRole, évite l'import de Qt ici
+                if col == 4 and details:
+                    item.setToolTip(details)
                 self.table.setItem(row, col, item)
         self._update_buttons()
+
+    def _relaunch_note(self, job: TrackedJob, relaunched_as: list[str]) -> tuple[str, str]:
+        """Lien entre un job et sa relance, lu dans les deux sens : texte de la colonne (identifiants
+        abrégés) et info-bulle (identifiants complets)."""
+        parts = []
+        if job.relaunched_from:
+            parts.append((self.tr("Relance du job {}"), [job.relaunched_from]))
+        if relaunched_as:
+            parts.append((self.tr("Relancé : job {}"), relaunched_as))
+        note = " · ".join(text.format(", ".join(i[:8] for i in ids)) for text, ids in parts)
+        details = "\n".join(text.format(", ".join(ids)) for text, ids in parts)
+        return note, details
 
     def _selected_job(self) -> TrackedJob | None:
         selected = self.table.selectedItems()
@@ -300,24 +333,26 @@ class JobsDialog(QDialog):
 
         tables = sorted(inputs["relations"])
         shown = ", ".join(tables[:8]) + (", ..." if len(tables) > 8 else "")
-        reply = QMessageBox.question(
+        comment = job.comment if job.comment != self._imported_comment() else ""
+        # La confirmation porte aussi le nom de la nouvelle extraction, prérempli avec celui d'origine.
+        name, accepted = QInputDialog.getText(
             self,
             self.tr("Relancer l'extraction"),
             self.tr(
                 "Produit : {}\nTables ({}) : {}\nFormat : {} - projection : {}\n\n"
-                "La zone et les filtres sont ceux du job d'origine. Lancer une nouvelle extraction ?"
+                "La zone et les filtres sont ceux du job d'origine. OK lance une nouvelle extraction.\n\n"
+                "Nom de cette extraction (facultatif) :"
             ).format(
                 process.title, len(tables), shown,
                 inputs.get("format", "?"), inputs.get("srs") or self.tr("par défaut"),
             ),
-            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
-            QMessageBox.StandardButton.No,
+            QLineEdit.EchoMode.Normal,
+            status.job_name or comment,
         )
-        if reply != QMessageBox.StandardButton.Yes:
+        if not accepted:
             return
+        name = name.strip()
 
-        comment = job.comment if job.comment != self._imported_comment() else ""
-        name = status.job_name or comment
         outputs = {o: {} for o in (process.output_ids or DEFAULT_OUTPUT_IDS) if o != "jobName"}
         try:
             new_job = client.execute_named(process.id, {"inputs": inputs, "outputs": outputs}, name)
@@ -341,6 +376,7 @@ class JobsDialog(QDialog):
                 created_iso=datetime.now(timezone.utc).isoformat(timespec="seconds"),
                 last_known_status=new_job.status,
                 downloaded_path=None,
+                relaunched_from=job.job_id,
             )
         )
         self._reload_table()

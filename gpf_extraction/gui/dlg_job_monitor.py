@@ -82,6 +82,7 @@ class JobMonitorDialog(QDialog):
         self._extent_crs = extent_crs
         self._downloaded_path: Optional[str] = None
         self._batch_continued = False
+        self._last_poll_message = ""
 
         layout = QVBoxLayout(self)
 
@@ -135,7 +136,7 @@ class JobMonitorDialog(QDialog):
         try:
             self._job = self._client.get_job(self._job.job_id)
         except (ApiRequestError, ConnectionError) as exc:
-            self._append_log(self.tr("Erreur lors de la vérification du statut : {}").format(exc))
+            self._append_poll_message(self.tr("Erreur lors de la vérification du statut : {}").format(exc))
             return
 
         self.lbl_status.setText(
@@ -143,7 +144,7 @@ class JobMonitorDialog(QDialog):
         )
         JobRegistry.update_job(self._job.job_id, last_known_status=self._job.status)
         if self._job.message:
-            self._append_log(self._job.message)
+            self._append_poll_message(self._job.message)
 
         if self._job.is_successful:
             self._timer.stop()
@@ -154,6 +155,12 @@ class JobMonitorDialog(QDialog):
 
     def _append_log(self, message: str) -> None:
         self.txt_logs.appendPlainText(message)
+
+    def _append_poll_message(self, message: str) -> None:
+        """Le même message revient à chaque interrogation : il n'est écrit que lorsqu'il change."""
+        if message != self._last_poll_message:
+            self._last_poll_message = message
+            self._append_log(message)
 
     # ------------------------------------------------------------------
     # Fin de job
@@ -245,7 +252,8 @@ class JobMonitorDialog(QDialog):
     def _notify(self, ok: bool, detail: str) -> None:
         """Signale la fin du job même si l'utilisateur travaille ailleurs : barre de messages de QGIS
         (avec un bouton pour rouvrir ce suivi) et clignotement de QGIS dans la barre des tâches."""
-        name = self._product_name or self._job.job_id
+        tracked = JobRegistry.get_job(self._job.job_id)
+        name = (tracked.comment if tracked else "") or self._product_name or self._job.job_id
         try:
             from qgis.utils import iface
         except ImportError:
@@ -336,11 +344,14 @@ class JobMonitorDialog(QDialog):
     def _on_failure(self) -> None:
         self.progress_bar.setRange(0, 1)
         self.progress_bar.setValue(0)
+        cancelled = self._job.status.upper() == "DISMISSED"
         self._append_log(
-            self.tr("L'extraction a échoué (statut : {}).").format(self._job.status)
+            self.tr("L'extraction a été annulée.")
+            if cancelled
+            else self.tr("L'extraction a échoué (statut : {}).").format(self._job.status)
         )
         log_text = self._append_failure_log()
-        self._notify(False, self.tr("en échec (statut : {})").format(self._job.status))
+        self._notify(False, self.tr("annulée") if cancelled else self.tr("en échec"))
         self._finish_as_closable()
         if log_text:
             # Ajouté après `_finish_as_closable`, qui vide la barre de boutons.
