@@ -31,6 +31,7 @@ from qgis.core import (
     QgsExpressionNodeUnaryOperator,
 )
 
+from gpf_extraction.core.i18n import tr, tr_noop
 from gpf_extraction.core.attribute_filter import category, quote_identifier
 
 try:  # QGIS ≥ 3.26
@@ -60,10 +61,10 @@ _BINARY_SQL = {
 }
 _IS, _IS_NOT = int(_B.boIs), int(_B.boIsNot)
 _UNSUPPORTED_BINARY = {
-    int(_B.boRegexp): "~ (expression régulière)",
-    int(_B.boIntDiv): "// (division entière)",
-    int(_B.boMod): "% (modulo)",
-    int(_B.boPow): "^ (puissance)",
+    int(_B.boRegexp): tr_noop("~ (expression régulière)"),
+    int(_B.boIntDiv): tr_noop("// (division entière)"),
+    int(_B.boMod): tr_noop("% (modulo)"),
+    int(_B.boPow): tr_noop("^ (puissance)"),
 }
 
 #: Fonctions QGIS acceptées -> fonction PostgreSQL équivalente.
@@ -113,7 +114,7 @@ class _Translator:
             return _literal(node.value())
         if isinstance(node, QgsExpressionNodeFunction):
             return self._function(node)
-        raise ValueError(f"élément non pris en charge par le service : {node.dump()}")
+        raise ValueError(tr("élément non pris en charge par le service : {}").format(node.dump()))
 
     def _binary(self, node) -> str:
         op = int(node.op())
@@ -125,23 +126,25 @@ class _Translator:
             keyword = "IS NOT DISTINCT FROM" if op == _IS else "IS DISTINCT FROM"
             return f"({self.sql(left)} {keyword} {self.sql(right)})"
         if op in _UNSUPPORTED_BINARY:
-            raise ValueError(f"opérateur {_UNSUPPORTED_BINARY[op]} non pris en charge")
+            raise ValueError(tr("opérateur {} non pris en charge").format(tr(_UNSUPPORTED_BINARY[op])))
         if op not in _BINARY_SQL:
-            raise ValueError(f"opérateur non pris en charge : {node.dump()}")
+            raise ValueError(tr("opérateur non pris en charge : {}").format(node.dump()))
         return f"({self.sql(left)} {_BINARY_SQL[op]} {self.sql(right)})"
 
     def _column(self, name: str) -> str:
         if name not in self.types:
-            raise ValueError(f"colonne « {name} » inconnue dans cette table")
+            raise ValueError(tr("colonne « {} » inconnue dans cette table").format(name))
         if category(self.types[name]) == "geometry":
-            raise ValueError(f"« {name} » est la géométrie : le filtre géographique s'en charge déjà")
+            raise ValueError(tr("« {} » est la géométrie : le filtre géographique s'en charge déjà").format(name))
         return quote_identifier(name)
 
     def _function(self, node) -> str:
         name = QgsExpression.Functions()[node.fnIndex()].name()
         if name.lower() not in FUNCTIONS:
             accepted = ", ".join(sorted(FUNCTIONS))
-            raise ValueError(f"fonction « {name} » non prise en charge par le service (acceptées : {accepted})")
+            raise ValueError(
+                tr("fonction « {} » non prise en charge par le service (acceptées : {})").format(name, accepted)
+            )
         args = node.args().list() if node.args() is not None else []
         return f"{FUNCTIONS[name.lower()]}({', '.join(self.sql(arg) for arg in args)})"
 

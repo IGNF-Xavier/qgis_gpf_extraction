@@ -7,13 +7,24 @@ Tests are written in 2 separate folders:
 
 ## Requirements
 
-- 3.10 < QGIS < 3.99
+- QGIS with its Python (the tests are run with QGIS 3.44)
 
 ```bash
 python -m pip install -U -r requirements/testing.txt
 ```
 
-## Run unit tests
+## Run all tests on Windows
+
+From the repository root, in PowerShell:
+
+```powershell
+$env:QT_QPA_PLATFORM='offscreen'
+& "C:\Program Files\QGIS 3.44\bin\python-qgis-ltr.bat" -m unittest discover -s tests -t .
+```
+
+The web page has its own tests: `cd web`, then `npm test`.
+
+## Run tests with pytest
 
 ```bash
 # run all tests with PyTest and Coverage report

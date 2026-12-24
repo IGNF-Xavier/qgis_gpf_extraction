@@ -1,30 +1,22 @@
-# Packaging and deployment
+# Packaging and release
 
-## Packaging
+The ZIP installed in QGIS is the `gpf_extraction` folder of a tag. Only tracked files are packaged,
+including the compiled translation.
 
-This plugin is using the [qgis-plugin-ci](https://github.com/opengisch/qgis-plugin-ci/) tool to perform packaging operations.  
-Under the hood, the package command is performing a `git archive` run based on `CHANGELOG.md`.
+1. Change the version in `gpf_extraction/metadata.txt` and add its entry to `CHANGELOG.md`.
+2. Merge into `main` through a pull request. Changes under `web/` deploy the web page by themselves.
+3. Tag the merge commit and push the tag:
 
-Install additional dependencies:
+    ```bash
+    git tag vX.Y.Z
+    git push origin vX.Y.Z
+    ```
 
-```bash
-python -m pip install -U -r requirements/packaging.txt
-```
+4. Build the ZIP:
 
-Then use it:
+    ```bash
+    git archive --format=zip -o gpf_extraction-X.Y.Z.zip vX.Y.Z gpf_extraction
+    ```
 
-```bash
-# package a specific version
-qgis-plugin-ci package 1.3.1
-# package latest version
-qgis-plugin-ci package latest
-```
-
-## Release a version
-
-Through git workflow:
-
-1. Add the new version to the `CHANGELOG.md`
-1. Optionally change the version number in `metadata.txt`
-1. Apply a git tag with the relevant version: `git tag -a X.y.z {git commit hash} -m "This version rocks!"`
-1. Push tag to main branch: `git push origin X.y.z`
+5. Create the GitHub release for the tag, attach the ZIP, and mark it as a pre-release while the
+   plugin is experimental.

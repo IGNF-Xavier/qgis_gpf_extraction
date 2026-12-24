@@ -1,7 +1,7 @@
 # Interface web — GPF Extraction
 
 Interface web **expérimentale et non officielle** pour le service d'extraction de la
-Géoplateforme : même périmètre fonctionnel que le plugin QGIS, sans rien à installer.
+Géoplateforme : l'essentiel de ce que fait le plugin QGIS, sans rien à installer.
 
 Publiée par GitHub Pages : <https://ignf-xavier.github.io/qgis_gpf_extraction/>, avec sa documentation
 et son tutoriel (web et plugin) : `aide.html`, captures dans `aide/`.
@@ -55,6 +55,8 @@ et son tutoriel (web et plugin) : `aide.html`, captures dans `aide/`.
 
 - Pas de découpage des couches à l'emprise, de renommage du GeoPackage, ni d'application automatique
   de styles : ce sont des opérations côté QGIS, après téléchargement.
+- Pas d'expression QGIS, de couche de polygones du projet (un fichier GeoJSON la remplace), de relance d'un
+  job, d'algorithme de traitement ni d'interface en anglais.
 - Un seul produit par extraction : un job ne porte que sur un produit et le service refuse un second job
   tant que le premier tourne (HTTP 429, pas de file d'attente côté serveur).
 - Pas de connexion automatique : voir ci-dessous.

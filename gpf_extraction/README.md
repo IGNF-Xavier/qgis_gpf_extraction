@@ -19,6 +19,9 @@ your account has access to, using the Géoplateforme's extraction service
 (an OGC API - Processes service, asynchronous job-based extraction) rather
 than the historical anonymous WFS.
 
+The interface is in French, or in English when QGIS is set to any other language. The names of
+buttons and messages quoted below are the French ones.
+
 ### How to use it
 
 1. **Connect** to the Géoplateforme: reuse an existing QGIS authentication
@@ -26,7 +29,8 @@ than the historical anonymous WFS.
    [QGIS Géoplateforme plugin](https://github.com/Geoplateforme/plugin-qgis-geoplateforme).
    (The built-in autonomous "Se connecter" flow is currently disabled —
    see *Known limitations*.)
-2. **Choose an extent**: a BBox drawn on the map, a commune, département or
+2. **Choose an extent**: a rectangle (displayed map, layer extent, drawing or
+   typed values), a commune, département or
    région searched by name (homonyms are disambiguated with the
    département/région code), a preset (mainland France — a bounding box, no
    single "country" entity exists — or one of the five overseas départements
@@ -64,7 +68,9 @@ than the historical anonymous WFS.
    always evaluated against the source data's own projection regardless
    of the output projection you pick. An advanced raw-JSON editor is
    always available as a fallback for whatever the generic form doesn't
-   cover.
+   cover. BD TOPO® tables are grouped by theme, and "Colonnes et filtre..."
+   limits, table by table, the exported columns and the requested features
+   (AND/OR conditions, or a QGIS expression).
 5. **Launch the extraction**. This does **not** block QGIS: the job runs
    on the server (typically several minutes) and is tracked in the
    background. You can keep working, close the progress window, or even
@@ -75,7 +81,8 @@ than the historical anonymous WFS.
    download failures) is shown and logged to the QGIS message panel, and
    the result — renamed to whatever you entered in "Nom du GeoPackage", if
    anything (one file per table gets its table name appended) — is added
-   to your project, clipped to the extent first if you asked for it (the
+   to your project. **An existing file with the same name in the output folder
+   is replaced.** The result is clipped to the extent first if you asked for it (the
    clipped layers are then saved to a `…_decoupe.gpkg` file; the downloaded
    file keeps the whole geometries). Any style published for the
    product on the Géoplateforme's metadata catalog (CSW) is looked up and
@@ -85,6 +92,10 @@ than the historical anonymous WFS.
    missing images are replaced by a dot. *(See Known limitations: this
    style lookup can take about 35 seconds the first time in a QGIS
    session.)*
+
+The same extraction exists in the Processing toolbox ("Extraire depuis la
+Géoplateforme"), for models and batch runs, with the account signed in from
+the plugin.
 
 ### Extent sent, predicates and split extractions
 
@@ -124,7 +135,8 @@ listed next time you open QGIS. You are only asked to confirm if a result
 download is in progress at that moment (it would be interrupted). If a job isn't listed (e.g. it was launched
 before an update of the plugin, or from a different installation), use
 **"Importer les jobs du serveur"** in that same dialog to fetch it back
-from the Géoplateforme.
+from the Géoplateforme. Jobs you have forgotten or cancelled are not
+imported again.
 
 ## Known limitations (experimental status)
 
@@ -164,8 +176,8 @@ from the Géoplateforme.
   nationwide processing (a real one took ~40 minutes and 6.9 GB with the
   exact same request replayed right after). Not reproduced on demand, so
   treated as an intermittent service-side issue rather than a plugin bug.
-  The plugin now blocks on this with a clear warning instead of silently
-  leaving an unreadable-looking result.
+  The plugin shows a clear warning instead of silently leaving an
+  unreadable-looking result.
 - **Administrative search** now queries the Géoplateforme's own geocoding
   API (`index=poi&category=administratif&returntruegeometry=true`), instead
   of `geo.api.gouv.fr` used until 3.4.3 (which stopped returning a boundary

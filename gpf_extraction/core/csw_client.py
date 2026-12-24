@@ -20,6 +20,7 @@ from typing import Optional
 
 from qgis.core import QgsApplication, QgsTask
 
+from gpf_extraction.core.i18n import tr
 from ..network.http_client import NetworkClient
 from .text_utils import normalize
 
@@ -95,7 +96,7 @@ def prefetch_catalog_async() -> None:
             _prefetch_started = False
 
     task = QgsTask.fromFunction(
-        "GPF Extraction : préchargement du catalogue de styles (CSW)",
+        tr("GPF Extraction : préchargement du catalogue de styles (CSW)"),
         _run,
         on_finished=_on_finished,
     )

@@ -18,6 +18,7 @@ import json
 from dataclasses import asdict, dataclass, field
 from typing import Optional
 
+from gpf_extraction.core.i18n import tr
 from .constants import (
     DEFAULT_OAUTH_CLIENT_ID,
     OAUTH_AUTHORIZE_URL,
@@ -95,8 +96,7 @@ class OAuth2Configuration:
         raw = qgis_config_map.get("oauth2config")
         if not raw:
             raise AuthenticationError(
-                "La configuration d'authentification ne contient pas de clé "
-                "'oauth2config'."
+                tr("La configuration d'authentification ne contient pas de clé 'oauth2config'.")
             )
         try:
             cfg_map = (

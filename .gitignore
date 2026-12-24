@@ -129,6 +129,8 @@ dmypy.json
 *.zip
 .vscode/
 *.qm
+# la traduction compilée est livrée avec le plugin
+!gpf_extraction/resources/i18n/*.qm
 
 # Interface web
 web/node_modules/

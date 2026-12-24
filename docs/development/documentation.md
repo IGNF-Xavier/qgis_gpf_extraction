@@ -1,5 +1,9 @@
 # Documentation
 
+The user documentation is `web/aide.html` (published with the web page, screenshots in `web/aide/`)
+and the two README files of `gpf_extraction/`, shipped in the ZIP. Update them, and the screenshots,
+with every change of behaviour.
+
 Project uses Sphinx to generate documentation from docstrings (documentation in-code) and custom pages written in Markdown (through the [MyST parser](https://myst-parser.readthedocs.io/en/latest/)).
 
 ## Build documentation website

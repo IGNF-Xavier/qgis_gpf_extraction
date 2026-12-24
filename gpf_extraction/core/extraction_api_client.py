@@ -18,6 +18,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from gpf_extraction.core.i18n import tr
 from ..network.http_client import HttpResponse, NetworkClient
 from .atom_feed import DownloadEntry, parse_download_entries
 from .constants import DEFAULT_API_BASE
@@ -180,7 +181,7 @@ class ExtractionApiClient:
         response = self._network.get(url)
         if response.status_code in (404, 410, 500):
             raise JobFailedError(
-                f"Résultat du job {job_id} indisponible (HTTP {response.status_code}).",
+                tr("Résultat du job {} indisponible (HTTP {}).").format(job_id, response.status_code),
                 log=failure_log(response.body) if response.status_code == 500 else "",
             )
         _ensure_ok(response, "GET", url)

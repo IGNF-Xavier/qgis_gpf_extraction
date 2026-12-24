@@ -1,6 +1,7 @@
 from qgis.PyQt.QtWidgets import QDialog, QVBoxLayout
 
 # project
+from gpf_extraction.core.i18n import tr
 from gpf_extraction.__about__ import __title__
 
 
@@ -10,6 +11,6 @@ class ResultLogger(QDialog):
         super().__init__(parent)
         self.setObjectName(f"{__title__}")
 
-        self.setWindowTitle("Log des résultats")
+        self.setWindowTitle(tr("Log des résultats"))
 
         self.layout = QVBoxLayout()
