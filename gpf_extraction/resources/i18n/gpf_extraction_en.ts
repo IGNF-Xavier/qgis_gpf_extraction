@@ -15,8 +15,8 @@
         <translation>Sign in to the Géoplateforme</translation>
     </message>
     <message utf8="true">
-        <source>Connectez-vous à cartes.gouv.fr pour extraire la BD TOPO® et les autres produits de la Géoplateforme auxquels votre compte donne accès.</source>
-        <translation>Sign in to the Géoplateforme to extract BD TOPO® and the other Géoplateforme products your account has access to.</translation>
+        <source>Connectez-vous à la Géoplateforme pour extraire la BD TOPO® et les autres produits auxquels votre compte donne accès.</source>
+        <translation>Sign in to the Géoplateforme to extract BD TOPO® and the other products your account gives access to.</translation>
     </message>
     <message utf8="true">
         <source>Réutiliser une configuration d'authentification existante (par exemple celle créée par le plugin officiel QGIS Géoplateforme, si installé et connecté) :</source>
@@ -26,8 +26,8 @@
         <source>Utiliser cette configuration</source>
         <translation>Use this configuration</translation>
     </message>
-    <message>
-        <source>Se connecter avec mon compte cartes.gouv.fr</source>
+    <message utf8="true">
+        <source>Se connecter avec mon compte Géoplateforme</source>
         <translation>Sign in with my Géoplateforme account</translation>
     </message>
     <message utf8="true">
@@ -225,6 +225,10 @@
     <message>
         <source>Annulation du job impossible : {}</source>
         <translation>Could not cancel the job: {}</translation>
+    </message>
+    <message utf8="true">
+        <source>Le job {} continue sur le serveur : « Importer les jobs du serveur » permet de le suivre.</source>
+        <translation>Job {} is still running on the server: "Import the jobs from the server" lets you follow it.</translation>
     </message>
     <message utf8="true">
         <source>Extraction annulée.</source>
@@ -1087,6 +1091,14 @@ This has been observed in practice on a multi-table extraction with merging ("Me
     <message utf8="true">
         <source>Lot suivant de l'extraction découpée lancé (ou en attente de son tour).</source>
         <translation>Next batch of the split extraction started (or waiting for its turn).</translation>
+    </message>
+    <message utf8="true">
+        <source>L'annulation a échoué : le job continue sur le serveur, son suivi aussi.</source>
+        <translation>Cancelling failed: the job is still running on the server and is still being followed.</translation>
+    </message>
+    <message utf8="true">
+        <source>Les lots suivants sont abandonnés.</source>
+        <translation>The remaining batches are dropped.</translation>
     </message>
 </context>
 <context>

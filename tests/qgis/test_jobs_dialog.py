@@ -147,6 +147,62 @@ class LogClient:
         return self.log
 
 
+class CancelClient(LogClient):
+    def __init__(self, delete_error=None):
+        super().__init__(status="running")
+        self.delete_error = delete_error
+
+    def delete_job(self, job_id):
+        if self.delete_error:
+            raise self.delete_error
+
+
+class TestMonitorCancel(unittest.TestCase):
+    def cancel(self, delete_error=None, pending=0):
+        mocks = {}
+        for target, name in (
+            (dlg_job_monitor.JobRegistry, "update_job"),
+            (dlg_job_monitor.JobRegistry, "remove_job"),
+            (dlg_job_monitor.JobRegistry, "ignore_job"),
+            (dlg_job_monitor.BatchQueue, "clear"),
+            (dlg_job_monitor.BatchQueue, "pending_count"),
+        ):
+            patcher = mock.patch.object(target, name)
+            mocks[name] = patcher.start()
+            self.addCleanup(patcher.stop)
+        mocks["pending_count"].return_value = pending
+        monitor = dlg_job_monitor.JobMonitorDialog(
+            CancelClient(delete_error), JobStatus(job_id="j1", status="accepted"), None, False, None
+        )
+        self.addCleanup(monitor.done, 0)
+        monitor._cancel_or_close()
+        return monitor, mocks
+
+    def test_accepted_cancel_forgets_the_job(self):
+        monitor, mocks = self.cancel()
+        mocks["remove_job"].assert_called_once_with("j1")
+        mocks["ignore_job"].assert_called_once_with("j1")
+        self.assertFalse(monitor._timer.isActive())
+
+    def test_refused_cancel_keeps_following_the_job(self):
+        for error in (ApiRequestError("DELETE", "u", 500), ConnectionError("coupure")):
+            monitor, mocks = self.cancel(error)
+            mocks["remove_job"].assert_not_called()
+            mocks["ignore_job"].assert_not_called()
+            mocks["clear"].assert_not_called()
+            self.assertTrue(monitor._timer.isActive())
+            self.assertIn(str(error), monitor.txt_logs.toPlainText())
+
+    def test_refused_cancel_drops_the_following_batches(self):
+        monitor, mocks = self.cancel(ApiRequestError("DELETE", "u", 500), pending=2)
+        mocks["clear"].assert_called_once_with()
+        self.assertIn("lots suivants", monitor.txt_logs.toPlainText())
+
+    def test_job_unknown_to_the_server_is_forgotten(self):
+        monitor, mocks = self.cancel(ApiRequestError("DELETE", "u", 404))
+        mocks["remove_job"].assert_called_once_with("j1")
+
+
 class TestJobsDialogLog(unittest.TestCase):
     def dialog(self, status, client=None):
         job = replace(ORIGINAL, last_known_status=status, downloaded_path=None)

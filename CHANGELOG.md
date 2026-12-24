@@ -117,6 +117,15 @@ Unreleased
 - Authentication: a Bearer token pasted by hand (kept in memory, or in `sessionStorage` on request, never `localStorage`; sent only to `data.geopf.fr`). Verified against the real services: CORS is open on the extraction API, geocoding, WFS, WMTS and downloads, but the public `gpf-swagger` OAuth2 client refuses a redirect to another origin (HTTP 400) and has the device flow disabled — so automatic login needs a dedicated client registered on the Géoplateforme side. The Authorization Code + PKCE code is already in place, inactive until `OIDC.clientId` is set in `web/js/config.js` (the PKCE challenge is checked against the RFC 7636 test vector)
 - 27 unit tests (`node --test web/tests/`) run in CI before each deployment (`.github/workflows/web-pages.yml`), which publishes only the site files
 
+## 3.13.1 - 2026-12-24 [EXPERIMENTAL]
+
+- Cancelling a job that the server refuses to stop no longer removes it from the list: the plugin keeps following it
+- English interface: table theme names no longer come back to French
+- README screenshots replaced by the current window
+- Downloading or renaming a result no longer replaces a file of the same name in the output folder: the new file is numbered (`_2`, `_3`...)
+- Sign-in window: "Géoplateforme account"
+- No contact email in the plugin metadata; contact goes through GitHub
+
 ## 3.13.0 - 2026-12-24 [EXPERIMENTAL]
 
 - The plugin is available in English: shown when QGIS is set to any language other than French

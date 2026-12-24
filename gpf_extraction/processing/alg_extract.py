@@ -255,8 +255,13 @@ class ExtractAlgorithm(QgsProcessingAlgorithm):
                 try:
                     client.delete_job(job.job_id)
                     feedback.pushInfo(self.tr("Job annulé."))
-                except ApiRequestError as exc:
+                except (ApiRequestError, ConnectionError) as exc:
                     feedback.reportError(self.tr("Annulation du job impossible : {}").format(exc))
+                    feedback.reportError(
+                        self.tr(
+                            "Le job {} continue sur le serveur : « Importer les jobs du serveur » permet de le suivre."
+                        ).format(job.job_id)
+                    )
                 raise QgsProcessingException(self.tr("Extraction annulée."))
             try:
                 job = client.get_job(job.job_id)

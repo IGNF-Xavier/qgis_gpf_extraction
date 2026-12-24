@@ -31,6 +31,7 @@ from qgis.PyQt.QtCore import QCoreApplication
 from qgis.PyQt.QtWidgets import QWidget
 
 from gpf_extraction.core.csw_client import CswClient
+from gpf_extraction.core.file_names import free_path
 from gpf_extraction.core.style_bundle import fetch_style_files, match_candidates_for_table
 from gpf_extraction.core.style_visibility import ensure_all_features_visible
 from gpf_extraction.gui.dlg_style_choice import StyleChoiceDialog
@@ -97,12 +98,10 @@ def apply_gpkg_name(paths: list[Path], gpkg_name: str, log: LogFn = _noop) -> li
     multiple = len(gpkg_paths) > 1
     for src in gpkg_paths:
         filename = f"{sanitized}_{_table_name_from_filename(src)}.gpkg" if multiple else f"{sanitized}.gpkg"
-        dest = src.parent / filename
+        dest = free_path(src.parent / filename, own=src)
         if dest == src:
             continue
         try:
-            if dest.exists():
-                dest.unlink()
             renamed[src] = src.rename(dest)
         except OSError as exc:
             log(_tr("Impossible de renommer « {} » en « {} » : {}").format(src.name, dest.name, exc))
@@ -137,16 +136,6 @@ def _build_clip_overlay(wkt: str, source_crs: str, target_crs: QgsCoordinateRefe
     overlay.dataProvider().addFeature(feature)
     overlay.updateExtents()
     return overlay
-
-
-def _free_path(path: Path) -> Path:
-    """`path`, ou le premier `nom_2`, `nom_3`... inutilisé : un découpage
-    précédent, peut-être retouché depuis, n'est jamais écrasé."""
-    candidate, number = path, 1
-    while candidate.exists():
-        number += 1
-        candidate = path.with_name(f"{path.stem}_{number}{path.suffix}")
-    return candidate
 
 
 def _save_layer(layer: QgsVectorLayer, destination: Path, name: str, project: QgsProject) -> QgsVectorLayer:
@@ -290,7 +279,7 @@ def add_result_to_project(
         return added_layers
 
     options = QgsProviderSublayerDetails.LayerOptions(project.transformContext())
-    clipped_path = _free_path(path.with_name(f"{path.stem}_decoupe.gpkg")) if clip_wkt else None
+    clipped_path = free_path(path.with_name(f"{path.stem}_decoupe.gpkg")) if clip_wkt else None
     for sublayer in sublayers:
         layer = sublayer.toLayer(options)
         if layer is not None and layer.isValid():

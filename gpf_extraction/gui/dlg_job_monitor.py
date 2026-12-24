@@ -31,6 +31,7 @@ from qgis.PyQt.QtWidgets import (
 from gpf_extraction.core.exceptions import ApiRequestError, JobFailedError
 from gpf_extraction.core.extraction_api_client import ExtractionApiClient
 from gpf_extraction.core.gpkg_merge import build_generation_report, count_layers, remove_empty_layers
+from gpf_extraction.core.job_batch import BatchQueue
 from gpf_extraction.core.job_registry import JobRegistry
 from gpf_extraction.core.models import JobStatus
 from gpf_extraction.gui.job_result_loader import load_results
@@ -401,21 +402,33 @@ class JobMonitorDialog(QDialog):
     # Annulation
     # ------------------------------------------------------------------
     def _cancel_or_close(self) -> None:
-        if self._timer.isActive():
-            self._timer.stop()
-            try:
-                self._client.delete_job(self._job.job_id)
-            except (ApiRequestError, ConnectionError) as exc:
-                self.log(
-                    message=f"Erreur lors de l'annulation du job {self._job.job_id} : {exc}",
-                    log_level=Qgis.MessageLevel.Warning,
-                )
-            JobRegistry.remove_job(self._job.job_id)
-            JobRegistry.ignore_job(self._job.job_id)
-            # Annuler un lot abandonne aussi les suivants : c'est l'utilisateur qui arrête l'extraction.
-            from gpf_extraction.core.job_batch import BatchQueue
-
-            BatchQueue.clear()
-            self.reject()
-        else:
+        if not self._timer.isActive():
             self.accept()
+            return
+        self._timer.stop()
+        try:
+            self._client.delete_job(self._job.job_id)
+        except (ApiRequestError, ConnectionError) as exc:
+            # 404 ou 410 : le job n'existe plus côté serveur, il n'y a plus rien à suivre.
+            if getattr(exc, "status_code", None) not in (404, 410):
+                self._keep_following(exc)
+                return
+        JobRegistry.remove_job(self._job.job_id)
+        JobRegistry.ignore_job(self._job.job_id)
+        # Annuler un lot abandonne aussi les suivants : c'est l'utilisateur qui arrête l'extraction.
+        BatchQueue.clear()
+        self.reject()
+
+    def _keep_following(self, error: Exception) -> None:
+        """L'annulation a échoué : le job tourne toujours, il reste dans la liste et son suivi continue.
+        Les lots suivants d'une extraction découpée sont abandonnés, comme demandé."""
+        self.log(
+            message=f"Erreur lors de l'annulation du job {self._job.job_id} : {error}",
+            log_level=Qgis.MessageLevel.Warning,
+        )
+        self._append_log(self.tr("L'annulation a échoué : le job continue sur le serveur, son suivi aussi."))
+        self._append_log(str(error))
+        if BatchQueue.pending_count():
+            BatchQueue.clear()
+            self._append_log(self.tr("Les lots suivants sont abandonnés."))
+        self._timer.start()

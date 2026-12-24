@@ -24,6 +24,8 @@ buttons and messages quoted below are the French ones.
 
 ### How to use it
 
+![The plugin window](resources/images/plugin_ui.png)
+
 1. **Connect** to the Géoplateforme: reuse an existing QGIS authentication
    configuration — for example one already created by the official
    [QGIS Géoplateforme plugin](https://github.com/Geoplateforme/plugin-qgis-geoplateforme).
@@ -81,8 +83,8 @@ buttons and messages quoted below are the French ones.
    download failures) is shown and logged to the QGIS message panel, and
    the result — renamed to whatever you entered in "Nom du GeoPackage", if
    anything (one file per table gets its table name appended) — is added
-   to your project. **An existing file with the same name in the output folder
-   is replaced.** The result is clipped to the extent first if you asked for it (the
+   to your project. An existing file is never replaced: the new one is
+   numbered. The result is clipped to the extent first if you asked for it (the
    clipped layers are then saved to a `…_decoupe.gpkg` file; the downloaded
    file keeps the whole geometries). Any style published for the
    product on the Géoplateforme's metadata catalog (CSW) is looked up and

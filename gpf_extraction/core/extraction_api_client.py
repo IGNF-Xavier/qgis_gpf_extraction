@@ -23,6 +23,7 @@ from ..network.http_client import HttpResponse, NetworkClient
 from .atom_feed import DownloadEntry, parse_download_entries
 from .constants import DEFAULT_API_BASE
 from .exceptions import ApiRequestError, JobFailedError
+from .file_names import free_path
 from .job_log import failure_log, redact_secrets
 from .job_registry import download_in_progress
 from .models import JobResult, JobStatus, ProcessDetails, ProcessSummary
@@ -299,7 +300,7 @@ class ExtractionApiClient:
         with download_in_progress():
             entries = self.resolve_download_files(extract_data_href)
             for entry in entries:
-                dest_path = Path(dest_dir) / entry.filename
+                dest_path = free_path(Path(dest_dir) / entry.filename, keep_table=True)
                 try:
                     self.download_result(entry.href, dest_path)
                 except (ApiRequestError, ConnectionError) as exc:
