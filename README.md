@@ -67,7 +67,8 @@ non authentifié de l'ancien plugin.
   connecté dans le plugin.
 - **Application automatique de styles** trouvés dans le catalogue de
   métadonnées (CSW) de la Géoplateforme pour les couches extraites, quand
-  ils existent.
+  ils existent. Ils sont complétés pour qu'aucun objet ne reste caché : affichage à toutes les
+  échelles, valeurs non prévues en gris, images manquantes remplacées.
 - **Édition avancée du corps de requête (JSON)** en secours pour tout
   processus ou paramètre non couvert par le formulaire générique.
 

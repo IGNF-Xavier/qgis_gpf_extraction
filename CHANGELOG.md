@@ -117,6 +117,15 @@ Unreleased
 - Authentication: a Bearer token pasted by hand (kept in memory, or in `sessionStorage` on request, never `localStorage`; sent only to `data.geopf.fr`). Verified against the real services: CORS is open on the extraction API, geocoding, WFS, WMTS and downloads, but the public `gpf-swagger` OAuth2 client refuses a redirect to another origin (HTTP 400) and has the device flow disabled — so automatic login needs a dedicated client registered on the Géoplateforme side. The Authorization Code + PKCE code is already in place, inactive until `OIDC.clientId` is set in `web/js/config.js` (the PKCE challenge is checked against the RFC 7636 test vector)
 - 27 unit tests (`node --test web/tests/`) run in CI before each deployment (`.github/workflows/web-pages.yml`), which publishes only the site files
 
+## 3.12.0 - 2026-12-24 [EXPERIMENTAL]
+- "Relancer..." lets the new extraction be named (the original name is proposed).
+- The jobs window links a relaunched job and its origin, both ways, in a new "Relance" column.
+- Catalogue styles no longer hide features: every rule is extended to all scales, values that a style does not provide for are drawn in grey ("Autres objets"), and images missing from the style package are replaced by a dot (no more "?" symbols).
+- "Découper les couches à l'emprise": the clipped layers are saved in a `<name>_decoupe.gpkg` file beside the download instead of being temporary layers, lost when QGIS closed. The downloaded file is left whole.
+- Jobs window: most recent jobs first; a cancelled job is labelled "Annulé" rather than failed.
+- Monitoring window: a status message is written once instead of at every check; the end-of-job banner uses the extraction's name.
+- Web page (0.11.0): the places found by the search appear under the search field, above the presets.
+
 ## 3.11.0 - 2026-12-24 [EXPERIMENTAL] (web 0.10.0)
 
 - The reason why a job failed can now be read and copied: the service puts the processing log in the error it answers to `GET /jobs/{jobID}/results`. Plugin: the monitoring window shows it ("Copier le journal") and the jobs window has a "Journal..." button; Processing algorithm: it is written to the algorithm's log; web page: "Voir le journal" on a failed job. Anything that looks like a sign-in token is masked

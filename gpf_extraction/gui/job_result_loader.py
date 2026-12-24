@@ -23,6 +23,7 @@ from qgis.core import (
     QgsProject,
     QgsProviderRegistry,
     QgsProviderSublayerDetails,
+    QgsVectorFileWriter,
     QgsVectorLayer,
     QgsWkbTypes,
 )
@@ -31,6 +32,7 @@ from qgis.PyQt.QtWidgets import QWidget
 
 from gpf_extraction.core.csw_client import CswClient
 from gpf_extraction.core.style_bundle import fetch_style_files, match_candidates_for_table
+from gpf_extraction.core.style_visibility import ensure_all_features_visible
 from gpf_extraction.gui.dlg_style_choice import StyleChoiceDialog
 
 LogFn = Callable[[str], None]
@@ -137,9 +139,45 @@ def _build_clip_overlay(wkt: str, source_crs: str, target_crs: QgsCoordinateRefe
     return overlay
 
 
-def _clip_layer(layer: QgsMapLayer, wkt: str, crs: str, log: LogFn = _noop) -> QgsMapLayer:
+def _free_path(path: Path) -> Path:
+    """`path`, ou le premier `nom_2`, `nom_3`... inutilisé : un découpage
+    précédent, peut-être retouché depuis, n'est jamais écrasé."""
+    candidate, number = path, 1
+    while candidate.exists():
+        number += 1
+        candidate = path.with_name(f"{path.stem}_{number}{path.suffix}")
+    return candidate
+
+
+def _save_layer(layer: QgsVectorLayer, destination: Path, name: str, project: QgsProject) -> QgsVectorLayer:
+    """Écrit `layer` dans le GeoPackage `destination` et renvoie la couche relue depuis le disque."""
+    options = QgsVectorFileWriter.SaveVectorOptions()
+    options.driverName = "GPKG"
+    options.layerName = name
+    options.actionOnExistingFile = (
+        QgsVectorFileWriter.ActionOnExistingFile.CreateOrOverwriteLayer
+        if destination.exists()
+        else QgsVectorFileWriter.ActionOnExistingFile.CreateOrOverwriteFile
+    )
+    error = QgsVectorFileWriter.writeAsVectorFormatV3(layer, str(destination), project.transformContext(), options)
+    if error[0] != QgsVectorFileWriter.WriterError.NoError:
+        raise OSError(error[1])
+    saved = QgsVectorLayer(f"{destination}|layername={name}", name, "ogr")
+    if not saved.isValid():
+        raise OSError(str(destination))
+    return saved
+
+
+def _clip_layer(
+    layer: QgsMapLayer,
+    wkt: str,
+    crs: str,
+    log: LogFn = _noop,
+    destination: Optional[Path] = None,
+    project: Optional[QgsProject] = None,
+) -> QgsMapLayer:
     """Découpe une couche vecteur à la géométrie d'emprise (`native:clip`),
-    et renvoie le résultat — best-effort : la couche d'origine (non
+    l'enregistre dans `destination` et renvoie le résultat — best-effort : la couche d'origine (non
     découpée) est renvoyée telle quelle si le découpage échoue ou ne
     s'applique pas (couche non vectorielle, sans géométrie)."""
     if not isinstance(layer, QgsVectorLayer) or layer.geometryType() not in (
@@ -173,7 +211,14 @@ def _clip_layer(layer: QgsMapLayer, wkt: str, crs: str, log: LogFn = _noop) -> Q
         return layer
 
     log(_tr("« {} » découpée à l'emprise ({} entité(s)).").format(layer.name(), clipped.featureCount()))
-    return clipped
+    if destination is None:
+        return clipped
+    try:
+        return _save_layer(clipped, destination, layer.name(), project or QgsProject.instance())
+    except OSError as exc:
+        log(_tr("Enregistrement de « {} » découpée impossible ({}) : couche temporaire, à enregistrer "
+                "avant de fermer QGIS.").format(layer.name(), exc))
+        return clipped
 
 
 def add_result_to_project(
@@ -245,13 +290,17 @@ def add_result_to_project(
         return added_layers
 
     options = QgsProviderSublayerDetails.LayerOptions(project.transformContext())
+    clipped_path = _free_path(path.with_name(f"{path.stem}_decoupe.gpkg")) if clip_wkt else None
     for sublayer in sublayers:
         layer = sublayer.toLayer(options)
         if layer is not None and layer.isValid():
             if clip_wkt:
-                layer = _clip_layer(layer, clip_wkt, clip_crs, log)
+                layer = _clip_layer(layer, clip_wkt, clip_crs, log, clipped_path, project)
             project.addMapLayer(layer)
             added_layers.append(layer)
+
+    if clipped_path is not None and clipped_path.exists():
+        log(_tr("Couches découpées enregistrées dans {} (le fichier téléchargé reste entier).").format(clipped_path))
 
     if added_layers:
         log(_tr("Résultat ajouté au projet ({} couche(s)).").format(len(added_layers)))
@@ -329,11 +378,11 @@ def apply_styles(
 def _apply_sld(layer: QgsMapLayer, sld_path: Path, log: LogFn = _noop) -> None:
     message, ok = layer.loadSldStyle(str(sld_path))
     if ok:
-        layer.triggerRepaint()
+        ensure_all_features_visible(layer, sld_path.parent)
         log(_tr("Style « {} » appliqué à « {} ».").format(sld_path.name, layer.name()))
     else:
         log(
-            _tr("Échec de l'application du style « {} » à « {} » : {}").format(
+            _tr("Style « {} » non applicable à « {} », symbole par défaut conservé : {}").format(
                 sld_path.name, layer.name(), message
             )
         )

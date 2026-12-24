@@ -72,32 +72,59 @@ class TestRelaunch(unittest.TestCase):
         registry.start()
         self.addCleanup(registry.stop)
 
-    def relaunch(self, client, answer):
+    def relaunch(self, client, accepted=True, name=None):
+        """`name` à None : la valeur préremplie est validée telle quelle."""
         dialog = dlg_jobs.JobsDialog()
         dialog._client = client
         dialog.table.selectRow(0)
-        with mock.patch.object(dlg_jobs.QMessageBox, "question", return_value=answer), \
+
+        def answer(parent, title, label, mode, text):
+            return (text if name is None else name), accepted
+
+        with mock.patch.object(dlg_jobs.QInputDialog, "getText", side_effect=answer), \
                 mock.patch.object(dlg_jobs.QMessageBox, "warning") as warning:
             dialog._relaunch_selected()
         return warning
 
     def test_same_request_is_sent_and_tracked(self):
         client = FakeClient()
-        self.relaunch(client, dlg_jobs.QMessageBox.StandardButton.Yes)
+        self.relaunch(client)
         process_id, body, name = client.sent[0]
         self.assertEqual((process_id, name), ("p", "Commune A"))
         self.assertEqual(body, {"inputs": INPUTS, "outputs": {"logs": {}, "summary": {}, "extractedData": {}}})
         job = self.added[0]
         self.assertEqual((job.job_id, job.output_dir, job.downloaded_path), ("new", "C:/sortie", None))
+        self.assertEqual(job.relaunched_from, "old")
+
+    def test_link_is_shown_on_both_rows(self):
+        again = TrackedJob(job_id="new-job-id", relaunched_from="old")
+        with mock.patch.object(dlg_jobs.JobRegistry, "list_jobs", return_value=[ORIGINAL, again]):
+            dialog = dlg_jobs.JobsDialog()
+        table = dialog.table
+        notes = {table.item(r, 2).text(): table.item(r, 4) for r in range(table.rowCount())}
+        self.assertEqual(notes["old"].text(), "Relancé : job new-job-")
+        self.assertEqual(notes["old"].toolTip(), "Relancé : job new-job-id")
+        self.assertEqual(notes["new-job-id"].text(), "Relance du job old")
+
+    def test_new_name_is_sent_and_tracked(self):
+        client = FakeClient()
+        self.relaunch(client, name="  Commune A, deuxième essai ")
+        self.assertEqual(client.sent[0][2], "Commune A, deuxième essai")
+        self.assertEqual(self.added[0].comment, "Commune A, deuxième essai")
+
+    def test_name_can_be_cleared(self):
+        client = FakeClient()
+        self.relaunch(client, name="")
+        self.assertEqual((client.sent[0][2], self.added[0].comment), ("", ""))
 
     def test_nothing_is_sent_without_confirmation(self):
         client = FakeClient()
-        self.relaunch(client, dlg_jobs.QMessageBox.StandardButton.No)
+        self.relaunch(client, accepted=False)
         self.assertEqual((client.sent, self.added), ([], []))
 
     def test_busy_account_is_explained(self):
         client = FakeClient(error=ApiRequestError("POST", "https://x", 429, b"too-many-jobs"))
-        warning = self.relaunch(client, dlg_jobs.QMessageBox.StandardButton.Yes)
+        warning = self.relaunch(client)
         self.assertIn("déjà en cours", warning.call_args[0][2])
         self.assertEqual(self.added, [])
 
@@ -165,6 +192,21 @@ class TestJobsDialogLog(unittest.TestCase):
         self.assertEqual(QApplication.clipboard().text(), LOG)
 
 
+class TestJobsList(unittest.TestCase):
+    def test_newest_first_and_cancelled_is_not_failed(self):
+        jobs = [
+            TrackedJob(job_id="ancien", created_iso="2026-12-01T10:00:00Z", last_known_status="failed"),
+            TrackedJob(job_id="récent", created_iso="2026-12-20T08:00:00+00:00", last_known_status="dismissed"),
+            TrackedJob(job_id="sans-date", created_iso=""),
+            TrackedJob(job_id="milieu", created_iso="2026-12-10T12:00:00.123456Z"),
+        ]
+        with mock.patch.object(dlg_jobs.JobRegistry, "list_jobs", return_value=jobs):
+            dialog = dlg_jobs.JobsDialog()
+        table = dialog.table
+        self.assertEqual([table.item(r, 2).text() for r in range(4)], ["récent", "milieu", "ancien", "sans-date"])
+        self.assertEqual((table.item(0, 3).text(), table.item(2, 3).text()), ("Annulé", "Échoué (failed)"))
+
+
 class TestMonitorLog(unittest.TestCase):
     def monitor(self, client):
         # Ni réglages modifiés, ni lot suivant lancé, ni notification.
@@ -195,6 +237,13 @@ class TestMonitorLog(unittest.TestCase):
         monitor = self.monitor(LogClient(error=ConnectionError("coupure")))
         self.assertIn("coupure", monitor.txt_logs.toPlainText())
         self.assertEqual(self.copy_buttons(monitor), [])
+
+    def test_a_repeated_server_message_is_written_once(self):
+        monitor = self.monitor(LogClient())
+        monitor.txt_logs.clear()
+        for message in ("en file", "en file", "en cours", "en cours", "en file"):
+            monitor._append_poll_message(message)
+        self.assertEqual(monitor.txt_logs.toPlainText().split("\n"), ["en file", "en cours", "en file"])
 
     def test_cancelled_job_has_no_log(self):
         client = LogClient(status="dismissed")

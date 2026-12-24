@@ -185,7 +185,8 @@
         <ul>
           <li><strong>Dossier de sortie</strong> : choisissez-en un. Par défaut, les fichiers vont dans le dossier temporaire du système, qui peut être vidé.</li>
           <li><strong>Commentaire</strong> : sert à retrouver le job, et devient son nom sur le service.</li>
-          <li><strong>Nom du GeoPackage</strong>, ajout au projet, découpe des couches à l'emprise : au choix.</li>
+          <li><strong>Nom du GeoPackage</strong>, ajout au projet, découpe des couches à l'emprise : au choix. Les couches découpées sont enregistrées dans un fichier « …_decoupe.gpkg », à côté du fichier téléchargé qui reste entier.</li>
+          <li><strong>Styles</strong> : quand le catalogue en propose, ils sont appliqués à toutes les échelles. Les valeurs qu'un style ne prévoit pas sont dessinées en gris (« Autres objets ») et une image manquante est remplacée par un point.</li>
         </ul>
         <figure class="shot">
           <img src="aide/qgis-resultat.png" width="646" height="183" loading="lazy" alt="Bloc Résultat : ajout au projet, dossier de sortie, commentaire, nom du GeoPackage, découpe">
@@ -194,9 +195,9 @@
         <figure class="shot">
           <img src="aide/qgis-suivi.png" width="560" height="320" loading="lazy" alt="Fenêtre de suivi d'un job en cours">
         </figure>
-        <p>Le menu « Jobs en cours... » retrouve vos jobs ; « Importer les jobs du serveur » ajoute ceux lancés ailleurs. « Relancer... » demande à nouveau la même chose (tables, zone, filtres, format), après confirmation. Pour un job en échec, « Journal... » affiche le journal du traitement, à lire ou copier.</p>
+        <p>Le menu « Jobs en cours... » retrouve vos jobs ; « Importer les jobs du serveur » ajoute ceux lancés ailleurs. « Relancer... » demande à nouveau la même chose (tables, zone, filtres, format), après confirmation et avec le nom de votre choix. La colonne « Relance » relie alors les deux lignes : « Relancé : job … » sur celle d'origine, « Relance du job … » sur la nouvelle. Pour un job en échec, « Journal... » affiche le journal du traitement, à lire ou copier.</p>
         <figure class="shot">
-          <a href="aide/qgis-jobs.png"><img src="aide/qgis-jobs.png" width="1000" height="360" loading="lazy" alt="Fenêtre des jobs : un job prêt à télécharger, un job en cours, un job échoué sélectionné et le bouton Journal"></a>
+          <a href="aide/qgis-jobs.png"><img src="aide/qgis-jobs.png" width="1200" height="360" loading="lazy" alt="Fenêtre des jobs : un job prêt à télécharger, un job en cours, un job échoué sélectionné avec le bouton Journal, et sa relance notée dans la colonne Relance"></a>
         </figure>
 
         <h3 class="fr-h5" id="qgis-resultat">7. Le résultat</h3>

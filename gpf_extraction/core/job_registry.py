@@ -83,6 +83,8 @@ class TrackedJob:
     last_known_status: str = ""
     #: Renseigné une fois le résultat effectivement téléchargé.
     downloaded_path: Optional[str] = None
+    #: Identifiant du job dont celui-ci est la relance (« Relancer... »), vide sinon.
+    relaunched_from: str = ""
 
     def to_dict(self) -> dict:
         return asdict(self)
