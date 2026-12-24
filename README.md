@@ -19,6 +19,9 @@ service d'extraction authentifié (une API OGC API - Processes, extraction
 asynchrone par job côté serveur) — plutôt que l'ancien flux WFS anonyme et
 non authentifié de l'ancien plugin.
 
+Une [démonstration en vidéo, sous-titrée](https://ignf-xavier.github.io/qgis_gpf_extraction/aide.html#video),
+ouvre la page d'aide.
+
 ## Périmètre fonctionnel actuel
 
 - **Langue** : le plugin est en français ; il passe en anglais quand QGIS est
