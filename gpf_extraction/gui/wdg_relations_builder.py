@@ -426,7 +426,7 @@ class RelationsBuilderWidget(QWidget):
             checked = sum(
                 1 for j in range(count) if theme_item.child(j).checkState(0) == Qt.CheckState.Checked
             )
-            theme_item.setText(0, f"{theme_item.data(0, _THEME_ROLE)} ({checked}/{count})")
+            theme_item.setText(0, f"{tr(theme_item.data(0, _THEME_ROLE))} ({checked}/{count})")
         self.list_tables.blockSignals(False)
 
     def _checked_items(self) -> list[QTreeWidgetItem]:

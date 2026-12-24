@@ -11,9 +11,12 @@ Client de l'API d'extraction avec un réseau simulé : aucun appel réel, aucun 
 """
 
 import json
+import tempfile
+from pathlib import Path
 
 from qgis.testing import start_app, unittest
 
+from gpf_extraction.core.atom_feed import DownloadEntry
 from gpf_extraction.core.exceptions import ApiRequestError, JobFailedError
 from gpf_extraction.core.extraction_api_client import ExtractionApiClient
 from gpf_extraction.network.http_client import HttpResponse
@@ -132,6 +135,19 @@ class TestApiClient(unittest.TestCase):
         with self.assertRaises(ApiRequestError):
             client(network).execute_named("p", BODY, "nom")
         self.assertEqual(len(network.posts), 1)
+
+class TestDownload(unittest.TestCase):
+    def test_second_download_in_a_folder_keeps_the_first(self):
+        api = client(FakeNetwork())
+        api.resolve_download_files = lambda _href: [DownloadEntry(href="https://x/schema.commune.gpkg")]
+        with tempfile.TemporaryDirectory() as folder:
+            api.download_result = lambda _href, path: Path(path).write_bytes(b"premier")
+            first = api.download_all_results("flux", folder)
+            api.download_result = lambda _href, path: Path(path).write_bytes(b"second")
+            second = api.download_all_results("flux", folder)
+
+            self.assertEqual([p.name for p in first + second], ["schema.commune.gpkg", "schema_2.commune.gpkg"])
+            self.assertEqual(first[0].read_bytes(), b"premier")
 
 
 if __name__ == "__main__":

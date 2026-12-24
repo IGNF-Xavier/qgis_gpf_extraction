@@ -145,6 +145,19 @@ class TestClippedResult(unittest.TestCase):
             self.assertEqual(QgsVectorLayer(str(source), "s", "ogr").featureCount(), 3)
             project.clear()
 
+    def test_renaming_never_replaces_an_existing_file(self):
+        with tempfile.TemporaryDirectory() as folder:
+            folder = Path(folder)
+            (folder / "zone.gpkg").write_bytes(b"precedent")
+            downloaded = folder / "data.gpkg"
+            downloaded.write_bytes(b"nouveau")
+
+            renamed = job_result_loader.apply_gpkg_name([downloaded], "zone")
+
+            self.assertEqual([p.name for p in renamed], ["zone_2.gpkg"])
+            self.assertEqual((folder / "zone.gpkg").read_bytes(), b"precedent")
+            self.assertEqual(renamed[0].read_bytes(), b"nouveau")
+
 
 if __name__ == "__main__":
     unittest.main()

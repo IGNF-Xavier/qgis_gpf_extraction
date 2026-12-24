@@ -100,7 +100,7 @@ class ProcessDetails:
 #: Certains `title` observés côté API sont des libellés humains, pas
 #: l'identifiant réel attendu dans le corps de requête `inputs` — confirmé
 #: par la documentation officielle du service d'extraction
-#: (https://cartes.gouv.fr/aide/fr/guides-utilisateur/utiliser-les-services-de-la-geoplateforme/extraction/),
+#: (aide de la Géoplateforme),
 #: dont l'exemple de corps de requête utilise la clé `lifetime` là où le
 #: processus déclare le titre "Durée de rétention".
 _TITLE_TO_INPUT_ID = {

@@ -129,7 +129,7 @@ def _normalize_for_matching(text: str, *, strip_versioned_prefix: bool = False) 
 def _extract_metadata_id(href: str) -> Optional[str]:
     """Extrait l'identifiant `ID` d'un lien `MetadataURL`/`Metadata` de type CSW
     (ex. `https://data.geopf.fr/csw?...&ID=IGNF_BD-TOPO`), ou None si ce lien ne
-    pointe pas vers le catalogue CSW (ex. lien html cartes.gouv.fr, à ignorer)."""
+    pointe pas vers le catalogue CSW (ex. page html de la Géoplateforme, à ignorer)."""
     if not href or "data.geopf.fr/csw" not in href:
         return None
     query = parse_qs(urlparse(href).query)

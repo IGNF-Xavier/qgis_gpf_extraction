@@ -69,8 +69,8 @@ class AuthenticationDialog(QDialog):
 
         explanation = QLabel(
             self.tr(
-                "Connectez-vous à cartes.gouv.fr pour extraire la BD TOPO® et les "
-                "autres produits de la Géoplateforme auxquels votre compte donne accès."
+                "Connectez-vous à la Géoplateforme pour extraire la BD TOPO® et les "
+                "autres produits auxquels votre compte donne accès."
             )
         )
         explanation.setWordWrap(True)
@@ -99,7 +99,7 @@ class AuthenticationDialog(QDialog):
         layout.addWidget(separator)
 
         self.btn_log_in = QPushButton(
-            self.tr("Se connecter avec mon compte cartes.gouv.fr")
+            self.tr("Se connecter avec mon compte Géoplateforme")
         )
         self.btn_log_in.setCursor(Qt.CursorShape.PointingHandCursor)
         self.btn_log_in.clicked.connect(self._connect_new)

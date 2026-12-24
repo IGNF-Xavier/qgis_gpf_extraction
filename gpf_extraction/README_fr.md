@@ -23,6 +23,8 @@ L'interface est en français ; elle passe en anglais quand QGIS est réglé sur 
 
 ### Comment l'utiliser
 
+![Fenêtre du plugin](resources/images/plugin_ui_fr.png)
+
 1. **Se connecter** à la Géoplateforme : réutilisez une configuration
    d'authentification QGIS existante — par exemple celle créée par le
    [plugin officiel QGIS Géoplateforme](https://github.com/Geoplateforme/plugin-qgis-geoplateforme).
@@ -90,8 +92,8 @@ L'interface est en français ; elle passe en anglais quand QGIS est réglé sur 
    échecs de téléchargement) est affiché et journalisé dans le panneau de
    messages QGIS, puis le résultat — renommé d'après ce que vous avez
    saisi dans « Nom du GeoPackage », le cas échéant (un fichier par table
-   reçoit le nom de la table en suffixe) — est ajouté à votre projet. **Un
-   fichier de même nom déjà présent dans le dossier de sortie est remplacé.**
+   reçoit le nom de la table en suffixe) — est ajouté à votre projet. Un
+   fichier déjà présent n'est jamais remplacé : le nouveau est numéroté.
    Le résultat est
    découpé à l'emprise avant cet ajout si demandé (les couches découpées sont
    alors enregistrées dans un fichier `…_decoupe.gpkg` ; le fichier

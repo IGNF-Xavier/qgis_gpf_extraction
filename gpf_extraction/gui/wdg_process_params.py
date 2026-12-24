@@ -479,8 +479,8 @@ class ProcessParamsWidget(QWidget):
             spin = QDoubleSpinBox()
             spin.setDecimals(0 if field_type == "integer" else 6)
             if field.id == "lifetime":
-                # Bornes documentées (durée de rétention, en heures) :
-                # https://cartes.gouv.fr/aide/fr/guides-utilisateur/utiliser-les-services-de-la-geoplateforme/extraction/
+                # Bornes documentées (durée de rétention, en heures) par
+                # l'aide de la Géoplateforme :
                 # "Valeur comprise entre 7 et 336 (soit 14 jours)". La borne
                 # basse 0 sert de valeur spéciale "non renseigné" : dans ce
                 # cas, le champ est omis du corps de requête (cf.

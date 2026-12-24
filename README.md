@@ -96,7 +96,6 @@ Géoplateforme. Détails et développement dans [`web/README.md`](web/README.md)
 - Le bouton de connexion autonome intégré est désactivé (aucun client
   OAuth2 public utilisable) : il faut réutiliser une configuration
   d'authentification QGIS existante.
-- Un fichier de même nom présent dans le dossier de sortie est **remplacé**.
 - L'application automatique de style dépend d'une recherche heuristique
   dans le catalogue CSW (pas d'API dédiée côté service) : incomplète et
   coûteuse la première fois dans une session.

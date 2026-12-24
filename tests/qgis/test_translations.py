@@ -7,7 +7,7 @@ from pathlib import Path
 from unittest import mock
 
 from qgis.core import QgsApplication
-from qgis.PyQt.QtCore import QCoreApplication, QTranslator
+from qgis.PyQt.QtCore import QCoreApplication, Qt, QTranslator
 from qgis.testing import start_app
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -62,6 +62,22 @@ class TestTranslations(unittest.TestCase):
                 finally:
                     if plugin.translator:
                         QCoreApplication.removeTranslator(plugin.translator)
+
+    def test_theme_names_stay_translated_once_a_table_is_checked(self):
+        from gpf_extraction.core.models import StoredDataTable
+        from gpf_extraction.gui.wdg_relations_builder import RelationsBuilderWidget
+
+        translator = QTranslator()
+        self.assertTrue(translator.load(str(QM_FILE)))
+        app = QCoreApplication.instance()
+        app.installTranslator(translator)
+        try:
+            builder = RelationsBuilderWidget()
+            builder.set_tables([StoredDataTable(name="batiment", attributes={})], product="BDTOPO_FRA")
+            builder.table_items()[0].setCheckState(0, Qt.CheckState.Checked)
+            self.assertEqual(builder.list_tables.topLevelItem(0).text(0), "Buildings (1/1)")
+        finally:
+            app.removeTranslator(translator)
 
 
 if __name__ == "__main__":

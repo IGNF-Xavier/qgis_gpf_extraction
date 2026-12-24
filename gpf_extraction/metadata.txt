@@ -9,8 +9,8 @@ loading=resources/images/loading.gif
 tags=vector, france, bdtopo, ign, export, ign france, géoplateforme, geoplateforme, extraction, oauth2, ogc api processes, experimental
 
 # credits and contact
-author=Jules GRILLOT (auteur original) ; Xavier THAUVIN (fork expérimental)
-email=jules.grillot@fdn.fr
+author=Jules GRILLOT (auteur original) ; Xavier THAUVIN (fork expérimental, https://github.com/IGNF-Xavier)
+email=
 homepage=https://ignf-xavier.github.io/qgis_gpf_extraction/aide.html
 repository=https://github.com/IGNF-Xavier/qgis_gpf_extraction
 tracker=https://github.com/IGNF-Xavier/qgis_gpf_extraction/issues
@@ -22,8 +22,9 @@ qgisMinimumVersion=3.16
 qgisMaximumVersion=4.99
 
 # versioning
-version=3.13.0
+version=3.13.1
 changelog=
+    3.13.1 downloads and renamed GeoPackages no longer replace existing files; a refused cancellation keeps the job followed; contact through GitHub
     3.13.0 English interface, shown when QGIS is set to a language other than French; documentation corrected
     3.12.1 documentation up to date (README files, built-in help page, tooltip of the clipping option)
     3.12.0 catalogue styles no longer hide features (all scales, other values in grey, missing images replaced); clipped layers saved to a GeoPackage; relaunched jobs can be named and are linked to their origin; jobs list most recent first
