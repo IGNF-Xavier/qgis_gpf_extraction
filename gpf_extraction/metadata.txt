@@ -22,8 +22,9 @@ qgisMinimumVersion=3.16
 qgisMaximumVersion=4.99
 
 # versioning
-version=3.12.0
+version=3.12.1
 changelog=
+    3.12.1 documentation up to date (README files, built-in help page, tooltip of the clipping option)
     3.12.0 catalogue styles no longer hide features (all scales, other values in grey, missing images replaced); clipped layers saved to a GeoPackage; relaunched jobs can be named and are linked to their origin; jobs list most recent first
     3.11.0 the log of a failed job can be read and copied (monitoring window, "Journal..." in the jobs window, Processing algorithm log)
     3.10.0 "Relancer..." in the jobs window; job names; all jobs imported, most recent first; a deleted sign-in configuration counts as not connected; documentation and tutorial page

@@ -1,9 +1,4 @@
 # Installation
 
-## Version stable (recommandée)
-
-Ce plugin est publié sur le dépot officiel de plugins QGIS : <https://plugins.qgis.org/plugins/gpf_extraction/>.
-
-## Versions beta
-
-Autoriser les extensions expérimental dans les paramètres du gestionnaire de plugin QGIS.
+1. Téléchargez le fichier ZIP de la dernière version sur la [page des versions](https://github.com/IGNF-Xavier/qgis_gpf_extraction/releases).
+2. Dans QGIS : menu Extensions, « Installer/Gérer les extensions », « Installer depuis un ZIP ».

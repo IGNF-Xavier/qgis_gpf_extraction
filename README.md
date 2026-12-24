@@ -14,9 +14,8 @@
 ## À quoi sert ce plugin
 
 Il permet d'extraire la BD TOPO® et tout autre produit de la Géoplateforme
-auquel votre compte cartes.gouv.fr a accès, via le
-[service d'extraction](https://cartes.gouv.fr/actualites/services-validation-et-extraction)
-authentifié de la Géoplateforme (une API OGC API - Processes, extraction
+auquel votre compte Géoplateforme a accès, via son
+service d'extraction authentifié (une API OGC API - Processes, extraction
 asynchrone par job côté serveur) — plutôt que l'ancien flux WFS anonyme et
 non authentifié de l'ancien plugin.
 
@@ -59,6 +58,8 @@ non authentifié de l'ancien plugin.
   (menu « Jobs en cours ») : un job continue de tourner côté serveur même
   si QGIS est fermé, et reste retrouvable ensuite. La fin d'un job est
   signalée dans la barre de messages de QGIS et dans la barre des tâches.
+  Un job peut être **relancé** avec la même demande, sous un autre nom si
+  on veut, et le **journal** d'un job en échec peut être lu et copié.
 - **Résumé** de l'extraction au-dessus du bouton OK (emprise, produit,
   tables, format, projection, dossier).
 - **Algorithme de traitement** « Extraire depuis la Géoplateforme » dans la

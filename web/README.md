@@ -41,7 +41,7 @@ et son tutoriel (web et plugin) : `aide.html`, captures dans `aide/`.
   Quand une seule requête dégraderait le contour mais que quelques lots de tables le garderaient fidèle, une
   case propose de **découper en plusieurs extractions** lancées l'une après l'autre (un seul job à la fois côté
   service) : la page lance elle-même le lot suivant, elle doit donc rester ouverte jusqu'au dernier.
-- **Jobs** : lancement, suivi paginé (5 par page), annulation, téléchargement des fichiers (demandés au service
+- **Jobs** : lancement, suivi paginé (5 par page), annulation, journal d'un job en échec, téléchargement des fichiers (demandés au service
   avec le jeton, qu'il exige ; écrits au fil de l'eau quand le navigateur le permet, sinon préparés en mémoire),
   avertissements sur les résultats suspects. Une liste des **jobs du serveur** (du plus récent
   au plus ancien, filtre par statut, 5 par page) se pagine sans recharger la page : le service ne donne ni
