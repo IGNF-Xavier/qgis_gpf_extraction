@@ -25,6 +25,8 @@ L'interface est en français ; elle passe en anglais quand QGIS est réglé sur 
 
 ![Fenêtre du plugin](resources/images/plugin_ui_fr.png)
 
+[Démonstration en vidéo, sous-titrée](https://ignf-xavier.github.io/qgis_gpf_extraction/aide.html#video) (1 min 20).
+
 1. **Se connecter** à la Géoplateforme : réutilisez une configuration
    d'authentification QGIS existante — par exemple celle créée par le
    [plugin officiel QGIS Géoplateforme](https://github.com/Geoplateforme/plugin-qgis-geoplateforme).

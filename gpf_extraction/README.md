@@ -26,6 +26,8 @@ buttons and messages quoted below are the French ones.
 
 ![The plugin window](resources/images/plugin_ui.png)
 
+[Demonstration video, with French subtitles](https://ignf-xavier.github.io/qgis_gpf_extraction/aide.html#video) (1 min 20).
+
 1. **Connect** to the Géoplateforme: reuse an existing QGIS authentication
    configuration — for example one already created by the official
    [QGIS Géoplateforme plugin](https://github.com/Geoplateforme/plugin-qgis-geoplateforme).

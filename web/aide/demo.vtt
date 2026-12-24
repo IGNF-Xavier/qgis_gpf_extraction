@@ -1,0 +1,49 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:04.000
+GPF Extraction : extraire les données de la Géoplateforme, sans quitter QGIS.
+
+00:00:04.000 --> 00:00:08.000
+La fenêtre du plugin, connectée à votre compte Géoplateforme. Elle se remplit de haut en bas.
+
+00:00:08.000 --> 00:00:15.200
+1. L'emprise : un rectangle, une couche de polygones ou, comme ici, une commune.
+
+00:00:15.200 --> 00:00:19.300
+Le contour de la commune sert de filtre : le service ne renvoie que ce qui s'y trouve.
+
+00:00:19.300 --> 00:00:24.400
+2. Le produit : la liste est celle des produits auxquels votre compte donne accès.
+
+00:00:24.400 --> 00:00:35.500
+Les tables de la BD TOPO sont classées par thème : cochez celles qu'il vous faut.
+
+00:00:35.500 --> 00:00:41.200
+3. Pour chaque table, « Colonnes et filtre » choisit les colonnes et les objets demandés.
+
+00:00:41.200 --> 00:00:48.100
+Par exemple : garder les bâtiments de plus de 10 mètres de haut.
+
+00:00:48.100 --> 00:00:50.100
+Ici, on garde tous les bâtiments : on annule.
+
+00:00:50.100 --> 00:00:57.100
+4. Le résultat : un dossier de sortie et, si vous le souhaitez, le nom du GeoPackage.
+
+00:00:57.100 --> 00:01:00.700
+En bas, le résumé rappelle ce qui va être demandé.
+
+00:01:00.700 --> 00:01:04.000
+5. OK lance l'extraction sur le serveur.
+
+00:01:04.000 --> 00:01:08.000
+La fenêtre de suivi peut être fermée : l'extraction continue sur le serveur.
+
+00:01:08.000 --> 00:01:13.000
+Le menu « Jobs en cours » permet de suivre, télécharger ou relancer une extraction.
+
+00:01:13.000 --> 00:01:18.000
+6. Le résultat est ajouté au projet : ici les bâtiments, les routes et les pylônes.
+
+00:01:18.000 --> 00:01:21.500
+Le pas-à-pas détaillé est sur la page d'aide.
