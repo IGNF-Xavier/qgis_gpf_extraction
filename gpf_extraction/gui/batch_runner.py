@@ -18,6 +18,7 @@ from qgis.core import Qgis
 from qgis.PyQt.QtCore import QTimer
 from qgis.PyQt.QtWidgets import QMessageBox
 
+from gpf_extraction.core.i18n import tr
 from gpf_extraction.core.exceptions import ApiRequestError
 from gpf_extraction.core.job_batch import BatchQueue
 from gpf_extraction.core.job_registry import JobRegistry, TrackedJob
@@ -70,9 +71,10 @@ def launch_next_batch(client, project, parent=None) -> bool:
         BatchQueue.clear()
         QMessageBox.warning(
             parent,
-            "Extraction découpée",
-            f"Le lot {index}/{total} a été refusé par le service (HTTP {exc.status_code}). "
-            f"Les {len(state['bodies'])} lot(s) restant(s) sont abandonnés.",
+            tr("Extraction découpée"),
+            tr("Le lot {}/{} a été refusé par le service (HTTP {}). Les {} lot(s) restant(s) sont abandonnés.").format(
+                index, total, exc.status_code, len(state["bodies"])
+            ),
         )
         return False
     except ConnectionError as exc:

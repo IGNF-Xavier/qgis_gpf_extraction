@@ -41,6 +41,7 @@ from qgis.PyQt.QtWidgets import (
     QWidget,
 )
 
+from gpf_extraction.core.i18n import tr
 from gpf_extraction.core.attribute_filter import count_conditions
 from gpf_extraction.core.extent_fit import FIT_AUTO, ExtentFit
 from gpf_extraction.core.job_batch import plan_batches, split_evenly
@@ -169,7 +170,7 @@ class RelationsBuilderWidget(QWidget):
                 self.list_tables.addTopLevelItem(self._new_table_item(by_name[name]))
         else:
             for theme, members in groups:
-                theme_item = QTreeWidgetItem([theme])
+                theme_item = QTreeWidgetItem([tr(theme)])
                 theme_item.setData(0, _THEME_ROLE, theme)
                 theme_item.setFlags(
                     Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsUserCheckable | Qt.ItemFlag.ItemIsAutoTristate

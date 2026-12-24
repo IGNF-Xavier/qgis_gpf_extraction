@@ -14,6 +14,7 @@ réel du serveur.
 from __future__ import annotations
 
 from pathlib import Path
+from gpf_extraction.core.i18n import tr
 
 from qgis.core import (
     QgsCoordinateTransformContext,
@@ -77,8 +78,9 @@ def merge_geopackages(paths: list[Path], dest_path: Path) -> tuple[Path, list[st
             )
             if error != QgsVectorFileWriter.NoError:
                 raise RuntimeError(
-                    f"Échec de la fusion de « {src_path.name} » (couche « {layer_name} ») "
-                    f"dans « {dest_path.name} » : {err_msg}"
+                    tr("Échec de la fusion de « {} » (couche « {} ») dans « {} » : {}").format(
+                        src_path.name, layer_name, dest_path.name, err_msg
+                    )
                 )
             added_layers.append(layer_name)
             first = False
@@ -116,7 +118,7 @@ def build_generation_report(
 
     if requested_tables:
         report_lines.append(
-            f"{requested_tables} table(s) demandée(s), {delivered} couche(s) livrée(s) par le serveur."
+            tr("{} table(s) demandée(s), {} couche(s) livrée(s) par le serveur.").format(requested_tables, delivered)
         )
         remaining = delivered - len(removed_layers)
         # `remaining <= 0` couvre aussi bien le cas où le serveur n'a livré
@@ -129,20 +131,24 @@ def build_generation_report(
             all_empty = True
         elif delivered != requested_tables:
             report_lines.append(
-                "⚠ Écart entre le nombre de tables demandées et de couches livrées "
-                "— vérifiez la sélection et les journaux ci-dessus."
+                tr(
+                    "⚠ Écart entre le nombre de tables demandées et de couches livrées "
+                    "— vérifiez la sélection et les journaux ci-dessus."
+                )
             )
 
     if removed_layers:
         report_lines.append(
-            f"{len(removed_layers)} couche(s) vide(s) (0 entité) retirée(s) : "
-            + ", ".join(sorted(removed_layers))
+            tr("{} couche(s) vide(s) (0 entité) retirée(s) : {}").format(
+                len(removed_layers), ", ".join(sorted(removed_layers))
+            )
         )
 
     if download_failures:
         report_lines.append(
-            f"⚠ {len(download_failures)} fichier(s) n'ont pas pu être téléchargés : "
-            + "; ".join(download_failures)
+            tr("⚠ {} fichier(s) n'ont pas pu être téléchargés : {}").format(
+                len(download_failures), "; ".join(download_failures)
+            )
         )
 
     return report_lines, all_empty

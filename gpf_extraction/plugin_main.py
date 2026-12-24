@@ -6,12 +6,11 @@
 
 # standard
 from functools import partial
-from pathlib import Path
 
 # PyQGIS
-from qgis.core import QgsApplication, QgsProject, QgsSettings
+from qgis.core import QgsApplication, QgsProject
 from qgis.gui import QgisInterface
-from qgis.PyQt.QtCore import QCoreApplication, QEvent, QLocale, QObject, QTranslator, QUrl
+from qgis.PyQt.QtCore import QCoreApplication, QEvent, QObject, QTranslator, QUrl
 from qgis.PyQt.QtGui import QDesktopServices, QIcon
 from qgis.PyQt.QtWidgets import QAction, QMessageBox, QWidget
 
@@ -88,18 +87,14 @@ class GpfExtractionPlugin:
         self.action_launch = None
         self.dlg = None
 
-        # translation
-        # initialize the locale
-        self.locale: str = QgsSettings().value("locale/userLocale", QLocale().name())[
-            0:2
-        ]
-        locale_file = f"resources/i18n/{__title__.lower()}_{self.locale}.qm"
-        locale_path: Path = DIR_PLUGIN_ROOT / locale_file
-        self.log(message=f"Translation: {self.locale}, {locale_path}", log_level=4)
-        if locale_path.exists():
-            self.translator = QTranslator()
-            self.translator.load(str(locale_path.resolve()))
-            QCoreApplication.installTranslator(self.translator)
+        # Les textes du code sont en français : toute autre langue de QGIS reçoit l'anglais.
+        self.locale: str = QgsApplication.locale()[0:2]
+        self.translator = None
+        if self.locale != "fr":
+            translator = QTranslator()
+            if translator.load(str(DIR_PLUGIN_ROOT / f"resources/i18n/{__title__.lower()}_en.qm")):
+                QCoreApplication.installTranslator(translator)
+                self.translator = translator
 
     def initGui(self):
         """Set up plugin UI elements."""
@@ -241,6 +236,10 @@ class GpfExtractionPlugin:
         del self.action_settings
         del self.action_help
         self.pluginIsActive = False
+
+        if self.translator:
+            QCoreApplication.removeTranslator(self.translator)
+            self.translator = None
 
     def run(self):
         """Main process : opens the extraction dialog.

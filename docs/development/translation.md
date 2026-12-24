@@ -1,24 +1,23 @@
 # Manage translations
 
+The texts in the code are in French. `gpf_extraction/resources/i18n/gpf_extraction_en.ts` gives the
+English version, shown when QGIS is set to any language other than French.
+
 ## Requirements
 
-Qt Linguist tools are used to manage translations. Typically on Ubuntu:
-
-```bash
-sudo apt install qttools5-dev-tools
-```
+`lrelease`, from the Qt Linguist tools (on Ubuntu: `sudo apt install qttools5-dev-tools`). If it is
+not on the `PATH`, give its location in the `LRELEASE` environment variable.
 
 ## Workflow
 
-1. Update `.ts` files:
+1. Wrap every new text shown to the user: `self.tr("...")` in a class, `tr("...")` from
+   `gpf_extraction.core.i18n` elsewhere (`tr_noop` for a constant translated when displayed).
+   Use `"...{}".format(value)`, never an f-string inside `tr`.
+2. Run:
 
     ```bash
-    pylupdate5 -noobsolete -verbose gpf_extraction/resources/i18n/plugin_translation.pro
+    python tools/update_translations.py
     ```
 
-2. Translate your text using QLinguist or directly into `.ts` files.
-3. Compile it:
-
-    ```bash
-    lrelease gpf_extraction/resources/i18n/*.ts
-    ```
+3. Write the missing translations in the `.ts` file (listed by the command), then run it again.
+4. Commit the `.ts` and the `.qm` files.

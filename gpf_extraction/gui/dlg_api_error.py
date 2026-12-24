@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import json
 
+from gpf_extraction.core.i18n import tr
 from gpf_extraction.core.api_errors import error_hint
 from qgis.PyQt.QtCore import QCoreApplication, Qt
 from qgis.PyQt.QtGui import QFontDatabase
@@ -101,11 +102,12 @@ class ApiErrorDialog(QDialog):
     def _build_report(method, url, request_body, status_code, response_body) -> str:
         parts: list[str] = []
         if method or url:
-            parts.append(f"### Requête\n{method} {url}".rstrip())
+            parts.append(f"### {tr('Requête')}\n{method} {url}".rstrip())
             if request_body is not None:
                 parts.append(_pretty_json(request_body))
         if status_code is not None or response_body:
-            parts.append(f"\n### Réponse\nHTTP {status_code}" if status_code is not None else "\n### Réponse")
+            title = "\n### " + tr("Réponse")
+            parts.append(f"{title}\nHTTP {status_code}" if status_code is not None else title)
             if response_body:
                 parts.append(_pretty_json(response_body))
         return "\n".join(parts)

@@ -12,8 +12,9 @@ from __future__ import annotations
 
 import json
 import re
+from gpf_extraction.core.i18n import tr, tr_noop
 
-MASK = "[jeton masqué]"
+MASK = tr_noop("[jeton masqué]")
 
 # Le journal vient du serveur : par précaution, tout ce qui ressemble à un jeton est masqué
 # avant affichage ou copie.
@@ -30,7 +31,7 @@ _SECRETS = (
 def redact_secrets(text: str) -> str:
     """Le texte, jetons d'authentification masqués."""
     for pattern, replacement in _SECRETS:
-        text = pattern.sub(replacement, text)
+        text = pattern.sub(replacement.replace(MASK, tr(MASK)), text)
     return text
 
 

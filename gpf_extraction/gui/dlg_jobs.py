@@ -30,6 +30,7 @@ from qgis.PyQt.QtWidgets import (
     QVBoxLayout,
 )
 
+from gpf_extraction.core.i18n import tr, tr_noop
 from gpf_extraction.core.exceptions import ApiRequestError, JobFailedError
 from gpf_extraction.core.extraction_api_client import ExtractionApiClient
 from gpf_extraction.core.gpkg_merge import build_generation_report, count_layers, remove_empty_layers
@@ -39,7 +40,14 @@ from gpf_extraction.gui.dlg_job_log import JobLogDialog
 from gpf_extraction.gui.job_result_loader import load_results
 from gpf_extraction.toolbelt import PlgLogger, PlgOptionsManager
 
-_COLUMNS = ("Titre", "Commentaire", "Identifiant du job", "État", "Relance", "Créé le")
+_COLUMNS = (
+    tr_noop("Titre"),
+    tr_noop("Commentaire"),
+    tr_noop("Identifiant du job"),
+    tr_noop("État"),
+    tr_noop("Relance"),
+    tr_noop("Créé le"),
+)
 
 _RUNNING_STATUSES = ("RUNNING", "ACCEPTED", "WAITING", "PROGRESS")
 
@@ -75,7 +83,7 @@ class JobsDialog(QDialog):
         layout.addWidget(self.lbl_info)
 
         self.table = QTableWidget(0, len(_COLUMNS))
-        self.table.setHorizontalHeaderLabels([self.tr(c) for c in _COLUMNS])
+        self.table.setHorizontalHeaderLabels([tr(c) for c in _COLUMNS])
         self.table.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
         self.table.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
         self.table.horizontalHeader().setSectionResizeMode(3, QHeaderView.ResizeMode.Stretch)

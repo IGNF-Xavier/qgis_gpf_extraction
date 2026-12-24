@@ -30,6 +30,7 @@ from urllib.parse import quote
 
 from qgis.core import QgsGeometry
 
+from gpf_extraction.core.i18n import tr, tr_noop
 from ..network.http_client import NetworkClient
 from .constants import ADMIN_BOUNDARY_API_BASE, GEOCODING_SEARCH_BASE
 from .exceptions import AdminBoundaryNotFoundError
@@ -43,9 +44,9 @@ _WFS_LAYER_PREFIX = "LIMITES_ADMINISTRATIVES_EXPRESS.LATEST"
 #: désambiguïsation pour département/région : contrairement aux communes,
 #: leurs noms sont uniques en France, une confusion n'est pas possible.
 _ADMIN_KINDS = {
-    "commune": ("Commune", "depcode"),
-    "département": ("Département", None),
-    "région": ("Région", None),
+    "commune": (tr_noop("Commune"), "depcode"),
+    "département": (tr_noop("Département"), None),
+    "région": (tr_noop("Région"), None),
 }
 
 
@@ -62,7 +63,7 @@ class AdminBoundaryResult:
 #: WFS direct ; un rectangle généreux (marge de mer incluse) sert de
 #: préréglage pratique plutôt qu'une union de toutes les régions
 #: métropolitaines (fastidieuse et inutilement précise pour cet usage).
-_METROPOLE_LABEL = "France métropolitaine"
+_METROPOLE_LABEL = tr_noop("France métropolitaine")
 _METROPOLE_WKT = "POLYGON((-5.5 41.0, 10.0 41.0, 10.0 51.5, -5.5 51.5, -5.5 41.0))"
 
 #: (libellé, code INSEE) des 5 départements d'outre-mer proposés en
@@ -72,11 +73,11 @@ _METROPOLE_WKT = "POLYGON((-5.5 41.0, 10.0 41.0, 10.0 51.5, -5.5 51.5, -5.5 41.0
 #: requête WFS pour les 5) par `preset_results()`, avec repli sur un
 #: rectangle si le WFS est indisponible.
 _DOM_PRESETS = (
-    ("Guadeloupe (971)", "971", "POLYGON((-61.85 15.83, -60.95 15.83, -60.95 16.55, -61.85 16.55, -61.85 15.83))"),
-    ("Martinique (972)", "972", "POLYGON((-61.25 14.35, -60.77 14.35, -60.77 14.90, -61.25 14.90, -61.25 14.35))"),
-    ("Guyane (973)", "973", "POLYGON((-54.60 2.05, -51.55 2.05, -51.55 5.85, -54.60 5.85, -54.60 2.05))"),
-    ("La Réunion (974)", "974", "POLYGON((55.20 -21.40, 55.85 -21.40, 55.85 -20.85, 55.20 -20.85, 55.20 -21.40))"),
-    ("Mayotte (976)", "976", "POLYGON((45.00 -13.05, 45.35 -13.05, 45.35 -12.60, 45.00 -12.60, 45.00 -13.05))"),
+    (tr_noop("Guadeloupe (971)"), "971", "POLYGON((-61.85 15.83, -60.95 15.83, -60.95 16.55, -61.85 16.55, -61.85 15.83))"),
+    (tr_noop("Martinique (972)"), "972", "POLYGON((-61.25 14.35, -60.77 14.35, -60.77 14.90, -61.25 14.90, -61.25 14.35))"),
+    (tr_noop("Guyane (973)"), "973", "POLYGON((-54.60 2.05, -51.55 2.05, -51.55 5.85, -54.60 5.85, -54.60 2.05))"),
+    (tr_noop("La Réunion (974)"), "974", "POLYGON((55.20 -21.40, 55.85 -21.40, 55.85 -20.85, 55.20 -20.85, 55.20 -21.40))"),
+    (tr_noop("Mayotte (976)"), "976", "POLYGON((45.00 -13.05, 45.35 -13.05, 45.35 -12.60, 45.00 -12.60, 45.00 -13.05))"),
 )
 
 #: Codes INSEE des 5 DOM ci-dessus — utilisé pour savoir si l'emprise
@@ -90,8 +91,8 @@ def preset_results() -> list[AdminBoundaryResult]:
     sur un rectangle par DOM si cette requête échoue — jamais bloquant)."""
     results = [
         AdminBoundaryResult(
-            label=f"{_METROPOLE_LABEL} (préréglage)",
-            kind="Préréglage",
+            label=tr("{} (préréglage)").format(tr(_METROPOLE_LABEL)),
+            kind=tr("Préréglage"),
             code="",
             geometry=QgsGeometry.fromWkt(_METROPOLE_WKT),
         )
@@ -121,7 +122,7 @@ def preset_results() -> list[AdminBoundaryResult]:
         geometry = real_geometries.get(code) or QgsGeometry.fromWkt(fallback_wkt)
         results.append(
             AdminBoundaryResult(
-                label=f"{label} (préréglage)", kind="Préréglage", code=code, geometry=geometry
+                label=tr("{} (préréglage)").format(tr(label)), kind=tr("Préréglage"), code=code, geometry=geometry
             )
         )
     return results
@@ -163,13 +164,13 @@ class AdminBoundaryClient:
         response = self._network.get(url)
         if not response.ok:
             raise AdminBoundaryNotFoundError(
-                f"Aucune entité administrative ne correspond à « {text} »."
+                tr("Aucune entité administrative ne correspond à « {} ».").format(text)
             )
         try:
             data = json.loads(response.body.decode("utf-8"))
         except (UnicodeDecodeError, ValueError) as exc:
             raise AdminBoundaryNotFoundError(
-                f"Aucune entité administrative ne correspond à « {text} »."
+                tr("Aucune entité administrative ne correspond à « {} ».").format(text)
             ) from exc
         features = data.get("features") if isinstance(data, dict) else None
 
@@ -204,7 +205,7 @@ class AdminBoundaryClient:
                 values = props.get(disambiguator_field)
                 disambiguator = values[0] if isinstance(values, list) and values else values
             toponym = props.get("toponym") or text
-            label = f"{toponym} ({kind_label}"
+            label = f"{toponym} ({tr(kind_label)}"
             if disambiguator:
                 label += f" {disambiguator}"
             label += ")"
@@ -212,12 +213,12 @@ class AdminBoundaryClient:
             citycodes = props.get("citycode")
             code = citycodes[0] if isinstance(citycodes, list) and citycodes else ""
             results.append(
-                AdminBoundaryResult(label=label, kind=kind_label, code=str(code), geometry=geometry)
+                AdminBoundaryResult(label=label, kind=tr(kind_label), code=str(code), geometry=geometry)
             )
 
         if not results:
             raise AdminBoundaryNotFoundError(
-                f"Aucune entité administrative ne correspond à « {text} »."
+                tr("Aucune entité administrative ne correspond à « {} ».").format(text)
             )
         return results
 

@@ -17,6 +17,7 @@ Module sans dépendance QGIS (testable seul).
 from __future__ import annotations
 
 from typing import Iterable
+from gpf_extraction.core.i18n import tr
 
 DEFAULT_PREDICATES = ["Intersects"]
 
@@ -41,4 +42,6 @@ def reduction_note(predicates: Iterable[str]) -> str:
     removed = [p for p in chosen if p not in effective]
     if not removed:
         return ""
-    return f"{', '.join(removed)} déjà inclus dans {', '.join(effective)} : un seul prédicat envoyé, même résultat"
+    return tr("{} déjà inclus dans {} : un seul prédicat envoyé, même résultat").format(
+        ", ".join(removed), ", ".join(effective)
+    )

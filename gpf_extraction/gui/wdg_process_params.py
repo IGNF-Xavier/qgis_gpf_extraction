@@ -30,6 +30,7 @@ from qgis.PyQt.QtWidgets import (
     QWidget,
 )
 
+from gpf_extraction.core.i18n import tr, tr_noop
 from gpf_extraction.core.models import ProcessDetails, ProcessInputField, StoredDataDescription
 from gpf_extraction.gui.wdg_relations_builder import DEFAULT_PREDICATES, RelationsBuilderWidget
 
@@ -56,7 +57,7 @@ _PREFERRED_ENUM_VALUES = ("GPKG", "GeoPackage", "ESRI SHAPEFILE", "GEOJSON")
 #: au serveur (`field.id`) n'est pas affecté par cette table, seul le
 #: libellé affiché dans le formulaire change.
 _FIELD_LABEL_OVERRIDES = {
-    "append": "Fusionner toutes les tables en un seul fichier",
+    "append": tr_noop("Fusionner toutes les tables en un seul fichier"),
 }
 
 #: Identifiant d'input observé pour la projection de sortie (`"La projection
@@ -193,7 +194,8 @@ class ProcessParamsWidget(QWidget):
                 # cette même projection (cf. dlg_main.py::_validate) : signale
                 # au dialogue parent via `changed`, comme pour `relations`.
                 widget.currentTextChanged.connect(self.changed)
-            label = _FIELD_LABEL_OVERRIDES.get(field.id.lower(), field.title or field.id)
+            override = _FIELD_LABEL_OVERRIDES.get(field.id.lower())
+            label = tr(override) if override else (field.title or field.id)
             if field.required:
                 label += " *"
             self.simple_form.addRow(label, widget)

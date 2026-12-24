@@ -34,6 +34,7 @@ from dataclasses import dataclass
 from typing import Callable, Optional
 
 from qgis.core import Qgis, QgsCoordinateReferenceSystem, QgsGeometry, QgsRectangle
+from gpf_extraction.core.i18n import tr
 
 try:  # QGIS >= 3.22
     _CAP_FLAT = Qgis.EndCapStyle.Flat
@@ -83,16 +84,16 @@ class ExtentFit:
     encoded_bytes: int = 0
 
     def describe(self) -> str:
+        vertices = f"{self.vertices:,}".replace(",", " ")
+        original = f"{self.original_vertices:,}".replace(",", " ")
         if self.kind == FIT_PRECISE:
-            return f"contour précis ({self.vertices:,} sommets)".replace(",", " ")
+            return tr("contour précis ({} sommets)").format(vertices)
         if self.kind == "simplified":
-            return (
-                f"contour simplifié à {self.tolerance_m:g} m "
-                f"({self.vertices:,} sommets au lieu de {self.original_vertices:,})"
-            ).replace(",", " ")
+            tolerance = f"{self.tolerance_m:g}"
+            return tr("contour simplifié à {} m ({} sommets au lieu de {})").format(tolerance, vertices, original)
         if self.kind == FIT_ENVELOPES:
-            return f"{self.rects} rectangles englobants (au lieu de {self.original_vertices:,} sommets)".replace(",", " ")
-        return "rectangle englobant unique"
+            return tr("{} rectangles englobants (au lieu de {} sommets)").format(self.rects, original)
+        return tr("rectangle englobant unique")
 
 
 def vertex_count(geometry: QgsGeometry) -> int:

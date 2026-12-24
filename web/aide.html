@@ -111,13 +111,13 @@
           <li>Pour QGIS : une <strong>configuration d'authentification</strong> Géoplateforme enregistrée dans QGIS, par exemple celle que crée le plugin officiel QGIS Géoplateforme quand vous vous y connectez.</li>
           <li><strong>Un seul job à la fois</strong> par compte : une nouvelle extraction attend la fin de la précédente.</li>
           <li>Une <strong>emprise</strong> est toujours demandée.</li>
-          <li>Un job tourne sur le serveur : vous pouvez fermer la page ou QGIS et le retrouver ensuite (sauf extraction découpée en lots, qui a besoin de rester ouverte jusqu'au dernier lot).</li>
+          <li>Un job tourne sur le serveur : vous pouvez fermer la page ou QGIS et le retrouver ensuite. Pour une extraction découpée en lots, la page web doit rester ouverte jusqu'au dernier lot ; le plugin, lui, propose de reprendre les lots restants.</li>
         </ul>
       </section>
 
       <section id="qgis">
         <h2 class="fr-h3">Plugin QGIS</h2>
-        <p>Objectif du tutoriel : récupérer les bâtiments d'une commune dans un GeoPackage ajouté au projet. La fenêtre se remplit de haut en bas, et le résumé en bas rappelle ce qui va être demandé.</p>
+        <p>Objectif du tutoriel : récupérer les bâtiments d'une commune dans un GeoPackage ajouté au projet. La fenêtre se remplit de haut en bas, et le résumé en bas rappelle ce qui va être demandé. Le plugin est en français ; il passe en anglais quand QGIS est réglé sur une autre langue.</p>
         <figure class="shot shot--medium">
           <a href="aide/qgis-fenetre.png"><img src="aide/qgis-fenetre.png" width="700" height="1000" alt="Fenêtre du plugin : connexion, emprise administrative Vielle-Louron, liste des produits, tables de la BD TOPO et résumé de l'extraction"></a>
           <figcaption class="fr-hint-text">La fenêtre du plugin, emprise et produit choisis.</figcaption>
@@ -183,7 +183,7 @@
 
         <h3 class="fr-h5" id="qgis-lancer">6. Lancer et suivre</h3>
         <ul>
-          <li><strong>Dossier de sortie</strong> : choisissez-en un. Par défaut, les fichiers vont dans le dossier temporaire du système, qui peut être vidé.</li>
+          <li><strong>Dossier de sortie</strong> : choisissez-en un. Par défaut, les fichiers vont dans le dossier temporaire du système, qui peut être vidé. <strong>Un fichier de même nom y est remplacé</strong> : prenez un dossier ou un nom de GeoPackage différent pour garder une extraction précédente.</li>
           <li><strong>Commentaire</strong> : sert à retrouver le job, et devient son nom sur le service.</li>
           <li><strong>Nom du GeoPackage</strong>, ajout au projet, découpe des couches à l'emprise : au choix. Les couches découpées sont enregistrées dans un fichier « …_decoupe.gpkg », à côté du fichier téléchargé qui reste entier.</li>
           <li><strong>Styles</strong> : quand le catalogue en propose, ils sont appliqués à toutes les échelles. Les valeurs qu'un style ne prévoit pas sont dessinées en gris (« Autres objets ») et une image manquante est remplacée par un point.</li>
@@ -195,13 +195,13 @@
         <figure class="shot">
           <img src="aide/qgis-suivi.png" width="560" height="320" loading="lazy" alt="Fenêtre de suivi d'un job en cours">
         </figure>
-        <p>Le menu « Jobs en cours... » retrouve vos jobs, les plus récents en tête ; « Importer les jobs du serveur » ajoute ceux lancés ailleurs. « Relancer... » demande à nouveau la même chose (tables, zone, filtres, format), après confirmation et avec le nom de votre choix. La colonne « Relance » relie alors les deux lignes : « Relancé : job … » sur celle d'origine, « Relance du job … » sur la nouvelle. Pour un job en échec, « Journal... » affiche le journal du traitement, à lire ou copier.</p>
+        <p>Le menu « Jobs en cours... » retrouve vos jobs, les plus récents en tête ; « Importer les jobs du serveur » ajoute ceux lancés ailleurs (pas ceux que vous avez oubliés ou annulés). « Relancer... » demande à nouveau la même chose (tables, zone, filtres, format), après confirmation et avec le nom de votre choix. La colonne « Relance » relie alors les deux lignes : « Relancé : job … » sur celle d'origine, « Relance du job … » sur la nouvelle. Pour un job en échec, « Journal... » affiche le journal du traitement, à lire ou copier.</p>
         <figure class="shot">
           <a href="aide/qgis-jobs.png"><img src="aide/qgis-jobs.png" width="1200" height="360" loading="lazy" alt="Fenêtre des jobs : un job prêt à télécharger, un job en cours, un job échoué sélectionné avec le bouton Journal, et sa relance notée dans la colonne Relance"></a>
         </figure>
 
         <h3 class="fr-h5" id="qgis-resultat">7. Le résultat</h3>
-        <p>Les tables arrivent dans un seul GeoPackage, ajouté au projet si vous l'avez demandé. Les tables sans aucun objet dans la zone sont retirées.</p>
+        <p>Avec « Fusionner toutes les tables en un seul fichier », coché par défaut pour le format GeoPackage, les tables arrivent dans un seul fichier ; sinon, un fichier par table. Le résultat est ajouté au projet si vous l'avez demandé. Les tables sans aucun objet dans la zone sont retirées.</p>
         <figure class="shot">
           <a href="aide/qgis-carte.png"><img src="aide/qgis-carte.png" width="1100" height="700" loading="lazy" alt="Carte du résultat : bâtiments, tronçons de route et pylônes autour d'un village de montagne"></a>
           <figcaption class="fr-hint-text">Exemple : bâtiments, tronçons de route et pylônes extraits de la BD TOPO® autour d'un village.</figcaption>
@@ -275,13 +275,13 @@
         <p>Le contour de la zone est recopié dans le filtre de chaque table : un contour très détaillé (côtes, archipels) avec beaucoup de tables dépasse vite ce que le service accepte (environ 256 Ko). En mode « Automatique », le contour est envoyé tel quel s'il passe, sinon simplifié en l'élargissant (rien n'est rogné au bord), sinon remplacé par des rectangles. Une case peut aussi proposer de découper la demande en plusieurs extractions, lancées l'une après l'autre.</p>
 
         <h3 class="fr-h6">Filtres sur les valeurs</h3>
-        <p>Les opérateurs dépendent du type de la colonne : égal, différent, inférieur, supérieur (et leurs variantes « ou égal »), contient, commence par, fait partie de la liste, est vide, n'est pas vide. Les conditions se combinent en ET ou en OU et peuvent être groupées. Le filtre s'ajoute à la zone géographique.</p>
+        <p>Les opérateurs dépendent du type de la colonne : égal, différent, inférieur, supérieur (et leurs variantes « ou égal »), contient, commence par, fait partie de la liste, est vide, n'est pas vide. Les conditions se combinent en ET ou en OU et peuvent être groupées. Le filtre s'ajoute à la zone géographique. Le plugin accepte aussi une expression QGIS.</p>
 
         <h3 class="fr-h6">Prédicats géométriques</h3>
         <p>Plusieurs prédicats cochés sont combinés en OU. « Contains », « Within », « Touches », « Crosses », « Overlaps » et « Equals » impliquent « Intersects » : cochés avec lui, ils ne changent rien au résultat.</p>
 
         <h3 class="fr-h6">Durée de conservation</h3>
-        <p>Les résultats sont gardés 168 heures par défaut. Le champ de durée accepte de 7 à 336 heures. Téléchargez-les avant.</p>
+        <p>Les résultats sont gardés 168 heures par défaut (champ de durée à zéro ou vide). Le service accepte de 7 à 336 heures. Téléchargez-les avant la fin.</p>
       </section>
 
       <section id="depannage">
@@ -296,7 +296,7 @@
                 <tr><th scope="row">Erreur 403</th><td>Votre compte n'a pas accès à ce produit.</td></tr>
                 <tr><th scope="row">Erreur 429</th><td>Un job est déjà en cours : attendez sa fin.</td></tr>
                 <tr><th scope="row">Erreur 500 au lancement</th><td>La requête est peut-être trop lourde : revenez au contour « Automatique », demandez moins de tables, ou décochez la fusion en un seul fichier.</td></tr>
-                <tr><th scope="row">Erreur 500 en annulant</th><td>Le traitement a déjà commencé sur le serveur : le job ira à son terme.</td></tr>
+                <tr><th scope="row">Erreur 500 en annulant</th><td>Le traitement a déjà commencé sur le serveur : le job ira à son terme. La page web affiche l'erreur ; le plugin retire quand même le job de sa liste, et le compte reste occupé jusqu'à la fin du traitement.</td></tr>
                 <tr><th scope="row">Job « en erreur »</th><td>Lisez et copiez le journal du traitement. Page web : « Voir le journal » sur le job. Plugin : il s'affiche dans la fenêtre de suivi (« Copier le journal ») ; plus tard, « Journal... » dans la fenêtre des jobs. Boîte à outils : il est écrit dans le journal du traitement.</td></tr>
                 <tr><th scope="row">Job « en cours » depuis très longtemps</th><td>Le service ne le met pas toujours en échec : essayez de l'annuler, puis relancez.</td></tr>
                 <tr><th scope="row">Objets dessinés en gris</th><td>Le style du catalogue ne prévoit pas leur valeur : ils sont rangés dans « Autres objets », en bas de la légende de la couche.</td></tr>

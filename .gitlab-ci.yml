@@ -165,7 +165,6 @@ build:translation:
     - apt install -y qt5-qmake qttools5-dev-tools
     - python -m pip install -U pyqt5-tools
   script:
-    - pylupdate5 -noobsolete -verbose $PROJECT_FOLDER/resources/i18n/plugin_translation.pro
     - lrelease $PROJECT_FOLDER/resources/i18n/*.ts
   artifacts:
     name: ui-translation

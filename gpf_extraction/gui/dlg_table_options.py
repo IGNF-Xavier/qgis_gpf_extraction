@@ -35,6 +35,7 @@ from qgis.PyQt.QtWidgets import (
     QWidget,
 )
 
+from gpf_extraction.core.i18n import tr, tr_noop
 from gpf_extraction.core.attribute_filter import (
     MATCHES,
     NO_VALUE_OPERATORS,
@@ -52,10 +53,10 @@ except ImportError:  # pragma: no cover - versions très anciennes
     QgsExpressionBuilderDialog = QgsExpressionLineEdit = None
 
 _VALUE_HINTS = {
-    "number": "nombre, ex. 12,5",
-    "date": "date, ex. 2024-01-31",
-    "boolean": "oui ou non",
-    "text": "texte",
+    "number": tr_noop("nombre, ex. 12,5"),
+    "date": tr_noop("date, ex. 2024-01-31"),
+    "boolean": tr_noop("oui ou non"),
+    "text": tr_noop("texte"),
 }
 
 #: Type de champ d'une couche mémoire selon la catégorie du type PostgreSQL.
@@ -137,7 +138,7 @@ class _ConditionRow(QWidget):
         self.cmb_operator.blockSignals(True)
         self.cmb_operator.clear()
         for op in operators_for(self._pg_type()):
-            self.cmb_operator.addItem(_tr(OPERATORS[op]), op)
+            self.cmb_operator.addItem(tr(OPERATORS[op]), op)
         index = self.cmb_operator.findData(current)
         self.cmb_operator.setCurrentIndex(index if index >= 0 else 0)
         self.cmb_operator.blockSignals(False)
@@ -146,7 +147,7 @@ class _ConditionRow(QWidget):
     def _refresh_value(self) -> None:
         op = self.cmb_operator.currentData()
         self.txt_value.setVisible(op not in NO_VALUE_OPERATORS)
-        hint = _tr(_VALUE_HINTS.get(category(self._pg_type()), "valeur"))
+        hint = tr(_VALUE_HINTS.get(category(self._pg_type()), tr_noop("valeur")))
         if op == "in":
             hint = _tr("valeurs séparées par des virgules (ou des points-virgules)")
         self.txt_value.setPlaceholderText(hint)
@@ -179,7 +180,7 @@ class _ConditionList(QWidget):
         header.addWidget(QLabel(_tr("Garder les entités qui vérifient") if allow_groups else _tr("Groupe :")))
         self.cmb_match = QComboBox()
         for key, label in MATCHES.items():
-            self.cmb_match.addItem(_tr(label), key)
+            self.cmb_match.addItem(tr(label), key)
         self.cmb_match.setCurrentIndex(max(0, self.cmb_match.findData(match)))
         self.cmb_match.currentIndexChanged.connect(lambda _i: self._on_change())
         header.addWidget(self.cmb_match)

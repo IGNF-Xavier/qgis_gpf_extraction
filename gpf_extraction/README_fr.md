@@ -19,6 +19,8 @@ Géoplateforme auxquels votre compte a accès, via son nouveau
 service d'extraction (une API OGC API - Processes, extraction asynchrone
 par job) plutôt que l'ancien WFS anonyme.
 
+L'interface est en français ; elle passe en anglais quand QGIS est réglé sur une autre langue.
+
 ### Comment l'utiliser
 
 1. **Se connecter** à la Géoplateforme : réutilisez une configuration
@@ -26,7 +28,8 @@ par job) plutôt que l'ancien WFS anonyme.
    [plugin officiel QGIS Géoplateforme](https://github.com/Geoplateforme/plugin-qgis-geoplateforme).
    (Le bouton « Se connecter » autonome intégré est actuellement
    désactivé — voir *Limitations connues*.)
-2. **Choisir une emprise** : une BBox dessinée sur la carte, une commune, un
+2. **Choisir une emprise** : un rectangle (carte affichée, emprise d'une couche,
+   dessin ou saisie), une commune, un
    département ou une région recherchés par nom (les homonymes sont
    désambiguïsés par le code département/région), un préréglage (France
    métropolitaine — un rectangle englobant, aucune entité « pays » n'existe
@@ -73,7 +76,10 @@ par job) plutôt que l'ancien WFS anonyme.
    toujours évalué dans la projection propre de la donnée source, quelle
    que soit la projection de sortie choisie. Un éditeur JSON brut avancé
    reste toujours disponible en secours pour ce que le formulaire
-   générique ne couvre pas.
+   générique ne couvre pas. Pour la BD TOPO®, les tables sont classées par
+   thème, et « Colonnes et filtre... » limite, table par table, les colonnes
+   exportées et les objets demandés (conditions en ET ou en OU, ou expression
+   QGIS).
 5. **Lancer l'extraction**. Cela **ne bloque pas QGIS** : le job tourne
    sur le serveur (généralement plusieurs minutes) et est suivi en
    arrière-plan. Vous pouvez continuer à travailler, fermer la fenêtre de
@@ -84,8 +90,10 @@ par job) plutôt que l'ancien WFS anonyme.
    échecs de téléchargement) est affiché et journalisé dans le panneau de
    messages QGIS, puis le résultat — renommé d'après ce que vous avez
    saisi dans « Nom du GeoPackage », le cas échéant (un fichier par table
-   reçoit le nom de la table en suffixe) — est ajouté à votre projet,
-   découpé à l'emprise au préalable si demandé (les couches découpées sont
+   reçoit le nom de la table en suffixe) — est ajouté à votre projet. **Un
+   fichier de même nom déjà présent dans le dossier de sortie est remplacé.**
+   Le résultat est
+   découpé à l'emprise avant cet ajout si demandé (les couches découpées sont
    alors enregistrées dans un fichier `…_decoupe.gpkg` ; le fichier
    téléchargé garde les géométries entières). Un éventuel style publié pour ce
    produit dans le catalogue de métadonnées (CSW) de la Géoplateforme est
@@ -95,6 +103,10 @@ par job) plutôt que l'ancien WFS anonyme.
    dessinées en gris et les images manquantes remplacées par un point. *(Voir
    Limitations connues : cette recherche de style peut prendre environ 35
    secondes la première fois dans une session QGIS.)*
+
+La même extraction existe dans la Boîte à outils de traitements (« Extraire
+depuis la Géoplateforme »), pour un modèle ou un traitement par lot, avec le
+compte connecté dans le plugin.
 
 ### Contour envoyé, prédicats et extraction découpée
 
@@ -137,7 +149,8 @@ listé à la prochaine ouverture. Une confirmation n'est demandée que si un
 téléchargement de résultat est en cours à ce moment-là (il serait interrompu). Si un job n'apparaît pas dans la
 liste (ex. lancé avant une mise à jour du plugin, ou depuis une autre
 installation), utilisez **« Importer les jobs du serveur »** dans ce même
-dialogue pour le retrouver depuis la Géoplateforme.
+dialogue pour le retrouver depuis la Géoplateforme. Les jobs que vous avez
+oubliés ou annulés ne sont pas réimportés.
 
 ## Limitations connues (statut expérimental)
 
@@ -172,6 +185,10 @@ dialogue pour le retrouver depuis la Géoplateforme.
   comportement n'a plus été reproduit le 2026-09-25 (59 tables fusionnées
   acceptées). Le plugin n'empêche rien en amont ; en cas de 500 avec la
   fusion activée, un message ajoute cette piste au message d'erreur.
+- **Résultats vides** : un job peut être déclaré réussi par le service en ne
+  livrant qu'un GeoPackage sans aucune couche (observé une fois, sur une
+  extraction de 10 tables à l'échelle de la France, non reproduit). Le plugin
+  affiche alors un avertissement.
 - **Recherche administrative** : interroge désormais l'API de géocodage de
   la Géoplateforme (`index=poi&category=administratif`,
   `returntruegeometry=true`) plutôt que `geo.api.gouv.fr`, utilisée jusqu'en

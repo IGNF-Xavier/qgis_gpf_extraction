@@ -27,6 +27,7 @@ from typing import Optional, Union
 from qgis.core import QgsApplication, QgsFileDownloader, QgsNetworkAccessManager
 from qgis.PyQt.QtCore import QByteArray, QEventLoop, QTimer, QUrl
 from qgis.PyQt.QtNetwork import QNetworkReply, QNetworkRequest
+from gpf_extraction.core.i18n import tr
 
 #: Délai maximal d'attente d'une réponse, en secondes. Sans ça, une requête
 #: qui ne reçoit jamais de réponse (serveur qui ne répond pas, connexion qui
@@ -86,7 +87,7 @@ class NetworkClient:
         if timed_out:
             reply.deleteLater()
             raise ConnectionError(
-                f"Délai dépassé ({timeout_seconds:.0f} s) en attente d'une réponse du serveur."
+                tr("Délai dépassé ({} s) en attente d'une réponse du serveur.").format(f"{timeout_seconds:.0f}")
             )
         return reply
 
@@ -165,7 +166,7 @@ class NetworkClient:
         elif method_up == "PATCH":
             reply = nam.sendCustomRequest(request, b"PATCH", body)
         else:
-            raise ValueError(f"Méthode HTTP JSON non supportée : {method}")
+            raise ValueError(tr("Méthode HTTP JSON non supportée : {}").format(method))
         return self._to_response(self._wait(reply))
 
     def download_to_file(
@@ -237,7 +238,7 @@ class NetworkClient:
 
         if timed_out:
             raise ConnectionError(
-                "Délai dépassé (10 min) en attente de la fin du téléchargement."
+                tr("Délai dépassé (10 min) en attente de la fin du téléchargement.")
             )
         if error_messages:
             raise ConnectionError("; ".join(str(m) for m in error_messages))

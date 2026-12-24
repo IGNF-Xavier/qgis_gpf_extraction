@@ -1,9 +1,9 @@
 [general]
 name=GPF Extraction
-about=[EXPERIMENTAL / NOT FOR PRODUCTION] Extract IGN's BD TOPO® and other Géoplateforme products the authenticated user has access to, via the Géoplateforme's new extraction service, within a BBox or an administrative extent.
+about=[EXPERIMENTAL / NOT FOR PRODUCTION] Extract IGN's BD TOPO® and other Géoplateforme products the authenticated user has access to, via the Géoplateforme's new extraction service, within a rectangle, an administrative area or a polygon layer.
 category=Vector
 hasProcessingProvider=yes
-description=[Plugin expérimental, en cours de calibration face au service réel] This tool allows you to extract the BD TOPO® and other products from the Géoplateforme's extraction service (OGC API - Processes), authenticated with your cartes.gouv.fr account. The extraction extent is either a BBox drawn on the map canvas or an administrative area (commune, département, région) searched by name. Fork of the original "BD TOPO® Extractor" plugin by Jules Grillot, rewritten around the new authenticated extraction service and renamed accordingly.
+description=This tool allows you to extract the BD TOPO® and other products from the Géoplateforme's extraction service (OGC API - Processes), with your Géoplateforme account. The extraction extent is a rectangle, an administrative area (commune, département, région) searched by name, or a polygon layer of the project. The interface is in French, or in English when QGIS is set to another language. Fork of the original "BD TOPO® Extractor" plugin by Jules Grillot, rewritten around the new authenticated extraction service and renamed accordingly.
 icon=resources/images/default_icon.png
 loading=resources/images/loading.gif
 tags=vector, france, bdtopo, ign, export, ign france, géoplateforme, geoplateforme, extraction, oauth2, ogc api processes, experimental
@@ -22,8 +22,9 @@ qgisMinimumVersion=3.16
 qgisMaximumVersion=4.99
 
 # versioning
-version=3.12.1
+version=3.13.0
 changelog=
+    3.13.0 English interface, shown when QGIS is set to a language other than French; documentation corrected
     3.12.1 documentation up to date (README files, built-in help page, tooltip of the clipping option)
     3.12.0 catalogue styles no longer hide features (all scales, other values in grey, missing images replaced); clipped layers saved to a GeoPackage; relaunched jobs can be named and are linked to their origin; jobs list most recent first
     3.11.0 the log of a failed job can be read and copied (monitoring window, "Journal..." in the jobs window, Processing algorithm log)

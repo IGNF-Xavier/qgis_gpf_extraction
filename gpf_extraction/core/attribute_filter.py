@@ -18,20 +18,21 @@ from __future__ import annotations
 
 import re
 from typing import Iterable, Optional
+from gpf_extraction.core.i18n import tr, tr_noop
 
 #: Opérateurs proposés : identifiant -> libellé.
 OPERATORS = {
-    "eq": "est égal à",
-    "ne": "est différent de",
-    "lt": "est inférieur à",
-    "le": "est inférieur ou égal à",
-    "gt": "est supérieur à",
-    "ge": "est supérieur ou égal à",
-    "contains": "contient",
-    "starts": "commence par",
-    "in": "fait partie de la liste",
-    "null": "est vide",
-    "notnull": "n'est pas vide",
+    "eq": tr_noop("est égal à"),
+    "ne": tr_noop("est différent de"),
+    "lt": tr_noop("est inférieur à"),
+    "le": tr_noop("est inférieur ou égal à"),
+    "gt": tr_noop("est supérieur à"),
+    "ge": tr_noop("est supérieur ou égal à"),
+    "contains": tr_noop("contient"),
+    "starts": tr_noop("commence par"),
+    "in": tr_noop("fait partie de la liste"),
+    "null": tr_noop("est vide"),
+    "notnull": tr_noop("n'est pas vide"),
 }
 
 #: Opérateurs sans valeur à saisir.
@@ -96,11 +97,11 @@ def _like_literal(value: str, prefix: str, suffix: str) -> str:
 def _literal(value: str, cat: str) -> str:
     value = value.strip()
     if not value:
-        raise ValueError("valeur manquante")
+        raise ValueError(tr("valeur manquante"))
     if cat == "number":
         normalized = value.replace(",", ".").replace(" ", "")
         if not _NUMBER_VALUE.match(normalized):
-            raise ValueError(f"« {value} » n'est pas un nombre")
+            raise ValueError(tr("« {} » n'est pas un nombre").format(value))
         return normalized
     if cat == "boolean":
         lowered = value.lower()
@@ -108,7 +109,7 @@ def _literal(value: str, cat: str) -> str:
             return "TRUE"
         if lowered in _FALSE:
             return "FALSE"
-        raise ValueError(f"« {value} » n'est pas une valeur oui/non")
+        raise ValueError(tr("« {} » n'est pas une valeur oui/non").format(value))
     return _text_literal(value)
 
 
@@ -126,7 +127,9 @@ def build_condition(column: str, pg_type, operator: str, value: str = "") -> str
     """
     cat = category(pg_type)
     if operator not in _OPERATORS_BY_CATEGORY.get(cat, ()):
-        raise ValueError(f"opérateur « {OPERATORS.get(operator, operator)} » impossible pour cet attribut")
+        raise ValueError(
+            tr("opérateur « {} » impossible pour cet attribut").format(tr(OPERATORS.get(operator, operator)))
+        )
     col = quote_identifier(column)
     if operator == "null":
         return f"{col} IS NULL"
@@ -134,7 +137,7 @@ def build_condition(column: str, pg_type, operator: str, value: str = "") -> str
         return f"{col} IS NOT NULL"
     value = (value or "").strip()
     if not value:
-        raise ValueError("valeur manquante")
+        raise ValueError(tr("valeur manquante"))
     if operator == "contains":
         return f"{col}::text ILIKE {_like_literal(value, '%', '%')}"
     if operator == "starts":
@@ -142,19 +145,19 @@ def build_condition(column: str, pg_type, operator: str, value: str = "") -> str
     if operator == "in":
         items = split_list(value)
         if not items:
-            raise ValueError("liste vide")
+            raise ValueError(tr("liste vide"))
         return f"{col} IN ({', '.join(_literal(item, cat) for item in items)})"
     return f"{col} {_SQL_COMPARISON[operator]} {_literal(value, cat)}"
 
 
 #: Combinaisons possibles d'une liste de conditions : identifiant -> libellé.
-MATCHES = {"and": "toutes les conditions (ET)", "or": "au moins une condition (OU)"}
+MATCHES = {"and": tr_noop("toutes les conditions (ET)"), "or": tr_noop("au moins une condition (OU)")}
 
 
 def combine_conditions(clauses: Iterable[str], match: str = "and") -> Optional[str]:
     """Conditions combinées en ET (`and`) ou en OU (`or`), ou None s'il n'y en a aucune."""
     if match not in MATCHES:
-        raise ValueError(f"combinaison « {match} » inconnue")
+        raise ValueError(tr("combinaison « {} » inconnue").format(match))
     clauses = [c for c in clauses if c]
     if not clauses:
         return None
@@ -195,7 +198,7 @@ def conditions_sql(conditions: Iterable, attribute_types: dict, match: str = "an
             continue
         column = item.get("column", "")
         if column not in attribute_types:
-            raise ValueError(f"colonne « {column} » inconnue")
+            raise ValueError(tr("colonne « {} » inconnue").format(column))
         try:
             clauses.append(build_condition(column, attribute_types[column], item.get("op", ""), item.get("value", "")))
         except ValueError as exc:
