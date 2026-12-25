@@ -93,7 +93,7 @@ class NetworkClient:
 
     @staticmethod
     def _to_response(reply: QNetworkReply) -> HttpResponse:
-        status = reply.attribute(QNetworkRequest.HttpStatusCodeAttribute)
+        status = reply.attribute(QNetworkRequest.Attribute.HttpStatusCodeAttribute)
         body = bytes(reply.readAll().data())
         headers = {}
         try:
@@ -130,7 +130,7 @@ class NetworkClient:
             # en conditions réelles sur le lien `extractData` du service
             # d'extraction. `AlwaysNetwork` force une requête réseau fraîche.
             request.setAttribute(
-                QNetworkRequest.CacheLoadControlAttribute, QNetworkRequest.AlwaysNetwork
+                QNetworkRequest.Attribute.CacheLoadControlAttribute, QNetworkRequest.CacheLoadControl.AlwaysNetwork
             )
         return request
 
@@ -154,7 +154,7 @@ class NetworkClient:
     def request_json(self, method: str, url: str, payload: dict) -> HttpResponse:
         """Envoie une requête avec un corps JSON (POST / PUT / PATCH)."""
         request = self._build_request(url)
-        request.setHeader(QNetworkRequest.ContentTypeHeader, "application/json")
+        request.setHeader(QNetworkRequest.KnownHeaders.ContentTypeHeader, "application/json")
 
         body = QByteArray(json.dumps(payload, ensure_ascii=False).encode("utf-8"))
         nam = QgsNetworkAccessManager.instance()

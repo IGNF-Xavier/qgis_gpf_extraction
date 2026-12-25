@@ -16,7 +16,7 @@ from qgis.core import QgsProcessingContext, QgsProcessingException
 from qgis.testing import start_app, unittest
 
 from gpf_extraction.core.exceptions import ApiRequestError
-from gpf_extraction.core.models import JobStatus, StoredDataTable
+from gpf_extraction.core.models import JobStatus, ProcessSummary, StoredDataTable
 
 start_app()
 
@@ -30,6 +30,9 @@ class FakeClient:
     def __init__(self, status="failed", log=LOG, error=None):
         self.status, self.log, self.error = status, log, error
         self.log_calls = 0
+
+    def list_processes(self):
+        return [ProcessSummary(id="p", title="BD TOPO")]
 
     def get_process(self, process_id):
         return mock.Mock(title="BD TOPO", described_by_url="https://x", output_ids=["logs"])
@@ -75,6 +78,18 @@ class TestFailedJob(unittest.TestCase):
         self.assertIn("aucun journal", self.messages(feedback.pushInfo))
         feedback = self.run_algorithm(FakeClient(error=ApiRequestError("GET", "https://x", 410, b"")))
         self.assertIn("indisponible", self.messages(feedback.pushWarning))
+
+    def test_unknown_product_lists_the_products_and_launches_nothing(self):
+        client = FakeClient()
+        client.execute = mock.Mock()
+        algorithm = alg_extract.ExtractAlgorithm()
+        algorithm.initAlgorithm()
+        with mock.patch.object(alg_extract.PlgOptionsManager, "connected_auth_id", return_value="auth"), \
+                mock.patch.object(alg_extract, "ExtractionApiClient", return_value=client):
+            with self.assertRaises(QgsProcessingException) as raised:
+                algorithm.processAlgorithm({"PROCESS_ID": "cadastre"}, QgsProcessingContext(), mock.Mock())
+        self.assertIn("BD TOPO (p)", str(raised.exception))
+        client.execute.assert_not_called()
 
     def test_cancelled_job_has_no_log(self):
         client = FakeClient(status="dismissed")

@@ -113,12 +113,12 @@
         <translation>Extract from the Géoplateforme</translation>
     </message>
     <message utf8="true">
-        <source>Lance une extraction sur le service de la Géoplateforme (même compte que le plugin : connectez-vous d'abord depuis la fenêtre « Extraction Géoplateforme »), attend la fin du job, puis télécharge le résultat.&lt;br&gt;&lt;br&gt;&lt;b&gt;Produit&lt;/b&gt; : identifiant du processus d'extraction, affiché dans la fenêtre du plugin (ex. celui de la BD TOPO®).&lt;br&gt;&lt;b&gt;Tables&lt;/b&gt; : noms séparés par des virgules ; vide = toutes les tables géographiques.&lt;br&gt;&lt;b&gt;Zone&lt;/b&gt; : couche de polygones (l'option « Entités sélectionnées uniquement » est respectée) ; sinon &lt;b&gt;Emprise&lt;/b&gt; rectangulaire. L'une des deux est obligatoire : sans emprise, le service extrairait le produit entier.&lt;br&gt;Un contour trop détaillé est simplifié automatiquement pour respecter la taille maximale d'une requête ; le journal indique ce qui a été envoyé.&lt;br&gt;&lt;br&gt;Un seul job à la fois par compte : attendez la fin d'une extraction en cours.</source>
-        <translation>Runs an extraction on the Géoplateforme service (same account as the plugin: sign in first from the "Géoplateforme Extraction" window), waits for the job to finish, then downloads the result.&lt;br&gt;&lt;br&gt;&lt;b&gt;Product&lt;/b&gt;: identifier of the extraction process, shown in the plugin window (e.g. the BD TOPO® one).&lt;br&gt;&lt;b&gt;Tables&lt;/b&gt;: comma-separated names; empty = all the geographic tables.&lt;br&gt;&lt;b&gt;Area&lt;/b&gt;: polygon layer (the "Selected features only" option is honoured); otherwise a rectangular &lt;b&gt;Extent&lt;/b&gt;. One of the two is required: without an extent, the service would extract the whole product.&lt;br&gt;An outline that is too detailed is simplified automatically to stay within the maximum size of a request; the log says what was sent.&lt;br&gt;&lt;br&gt;Only one job at a time per account: wait for a running extraction to finish.</translation>
+        <source>Lance une extraction sur le service de la Géoplateforme (même compte que le plugin : connectez-vous d'abord depuis la fenêtre « Extraction Géoplateforme »), attend la fin du job, puis télécharge le résultat.&lt;br&gt;&lt;br&gt;&lt;b&gt;Produit&lt;/b&gt; : une partie de son nom tel que la fenêtre du plugin l'affiche (ex. BDTOPO_FRA), le millésime le plus récent étant retenu ; l'identifiant du processus est aussi accepté. Si le nom désigne plusieurs produits, le journal les liste.&lt;br&gt;&lt;b&gt;Tables&lt;/b&gt; : noms séparés par des virgules ; vide = toutes les tables géographiques.&lt;br&gt;&lt;b&gt;Zone&lt;/b&gt; : couche de polygones (l'option « Entités sélectionnées uniquement » est respectée) ; sinon &lt;b&gt;Emprise&lt;/b&gt; rectangulaire. L'une des deux est obligatoire : sans emprise, le service extrairait le produit entier.&lt;br&gt;Un contour trop détaillé est simplifié automatiquement pour respecter la taille maximale d'une requête ; le journal indique ce qui a été envoyé.&lt;br&gt;&lt;br&gt;Un seul job à la fois par compte : attendez la fin d'une extraction en cours.</source>
+        <translation>Runs an extraction on the Géoplateforme service (same account as the plugin: sign in first from the "Géoplateforme extraction" window), waits for the job to finish, then downloads the result.&lt;br&gt;&lt;br&gt;&lt;b&gt;Product&lt;/b&gt;: part of its name as the plugin window shows it (e.g. BDTOPO_FRA), the most recent edition being picked; the process identifier is accepted too. If the name matches several products, the log lists them.&lt;br&gt;&lt;b&gt;Tables&lt;/b&gt;: comma-separated names; empty = all geographic tables.&lt;br&gt;&lt;b&gt;Zone&lt;/b&gt;: polygon layer (the "Selected features only" option is honoured); otherwise a rectangular &lt;b&gt;Extent&lt;/b&gt;. One of the two is required: without an extent, the service would extract the whole product.&lt;br&gt;An outline with too much detail is simplified automatically to stay within the maximum size of a request; the log says what was sent.&lt;br&gt;&lt;br&gt;Only one job at a time per account: wait for a running extraction to finish.</translation>
     </message>
     <message>
-        <source>Produit (identifiant du processus)</source>
-        <translation>Product (process identifier)</translation>
+        <source>Produit (nom ou identifiant)</source>
+        <translation>Product (name or identifier)</translation>
     </message>
     <message utf8="true">
         <source>Tables (séparées par des virgules ; vide = toutes)</source>
@@ -189,6 +189,12 @@
     <message utf8="true">
         <source>Pas de compte connecté : ouvrez la fenêtre du plugin et connectez-vous d'abord.</source>
         <translation>No signed-in account: open the plugin window and sign in first.</translation>
+    </message>
+    <message utf8="true">
+        <source>« {} » ne désigne pas un seul produit. Précisez parmi :
+{}</source>
+        <translation>"{}" does not match a single product. Pick one of:
+{}</translation>
     </message>
     <message utf8="true">
         <source>Produit « {} » introuvable : {}</source>

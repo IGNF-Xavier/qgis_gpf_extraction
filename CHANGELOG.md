@@ -117,8 +117,13 @@ Unreleased
 - Authentication: a Bearer token pasted by hand (kept in memory, or in `sessionStorage` on request, never `localStorage`; sent only to `data.geopf.fr`). Verified against the real services: CORS is open on the extraction API, geocoding, WFS, WMTS and downloads, but the public `gpf-swagger` OAuth2 client refuses a redirect to another origin (HTTP 400) and has the device flow disabled — so automatic login needs a dedicated client registered on the Géoplateforme side. The Authorization Code + PKCE code is already in place, inactive until `OIDC.clientId` is set in `web/js/config.js` (the PKCE challenge is checked against the RFC 7636 test vector)
 - 27 unit tests (`node --test web/tests/`) run in CI before each deployment (`.github/workflows/web-pages.yml`), which publishes only the site files
 
-## Unreleased
+## 3.14.0 - 2026-12-25 [EXPERIMENTAL]
 
+- Works with QGIS 4: every request to the service failed before
+- QGIS 3.40.4 reads no image from a catalogue style: the matching features were not drawn, they now get a plain symbol
+- Processing algorithm: the product can be given as part of its name (e.g. `BDTOPO_FRA`, the most recent edition is picked) instead of its identifier, which is shown nowhere; a name matching several products lists them
+- Processing algorithm: runs in the background, QGIS no longer freezes while the job runs; run from a model, a failure now says why
+- Ready-made model (`.model3`) to extract around a zone with a buffer in metres, documented on the help page (web 0.12.0)
 - Demonstration video with French subtitles on the help page, made by `tools/demo_video.py`
 
 ## 3.13.1 - 2026-12-24 [EXPERIMENTAL]

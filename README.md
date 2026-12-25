@@ -70,7 +70,9 @@ ouvre la page d'aide.
 - **Algorithme de traitement** « Extraire depuis la Géoplateforme » dans la
   boîte à outils, pour les modèles, le traitement par lot ou la console
   (`processing.run("gpf_extraction:extract", {...})`), avec le compte
-  connecté dans le plugin.
+  connecté dans le plugin. Le produit se désigne par une partie de son nom
+  (ex. `BDTOPO_FRA`). Un [modèle prêt à l'emploi](https://ignf-xavier.github.io/qgis_gpf_extraction/aide.html#qgis-modele)
+  (`.model3`) extrait autour d'une zone, avec un tampon en mètres.
 - **Application automatique de styles** trouvés dans le catalogue de
   métadonnées (CSW) de la Géoplateforme pour les couches extraites, quand
   ils existent. Ils sont complétés pour qu'aucun objet ne reste caché : affichage à toutes les

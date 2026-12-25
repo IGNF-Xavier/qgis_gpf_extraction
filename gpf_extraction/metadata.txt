@@ -22,8 +22,9 @@ qgisMinimumVersion=3.16
 qgisMaximumVersion=4.99
 
 # versioning
-version=3.13.1
+version=3.14.0
 changelog=
+    3.14.0 works with QGIS 4; Processing algorithm: product given by part of its name, runs in the background, errors reported inside models; ready-made model on the help page
     3.13.1 downloads and renamed GeoPackages no longer replace existing files; a refused cancellation keeps the job followed; contact through GitHub
     3.13.0 English interface, shown when QGIS is set to a language other than French; documentation corrected
     3.12.1 documentation up to date (README files, built-in help page, tooltip of the clipping option)

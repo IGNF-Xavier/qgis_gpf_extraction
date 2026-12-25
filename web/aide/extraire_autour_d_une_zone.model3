@@ -1,0 +1,490 @@
+<!DOCTYPE model>
+<Option type="Map">
+  <Option name="children" type="Map">
+    <Option name="extraire" type="Map">
+      <Option name="active" type="bool" value="true"/>
+      <Option name="alg_config"/>
+      <Option name="alg_id" type="QString" value="gpf_extraction:extract"/>
+      <Option name="color" type="QString" value=""/>
+      <Option name="comment" type="Map">
+        <Option name="color" type="QString" value=""/>
+        <Option name="component_description" type="QString" value=""/>
+        <Option name="component_height" type="double" value="60"/>
+        <Option name="component_pos_x" type="double" value="0"/>
+        <Option name="component_pos_y" type="double" value="0"/>
+        <Option name="component_width" type="double" value="100"/>
+        <Option name="outputs_collapsed" type="bool" value="true"/>
+        <Option name="parameters_collapsed" type="bool" value="true"/>
+      </Option>
+      <Option name="component_description" type="QString" value="Extraire depuis la Géoplateforme"/>
+      <Option name="component_height" type="double" value="44"/>
+      <Option name="component_pos_x" type="double" value="420"/>
+      <Option name="component_pos_y" type="double" value="490"/>
+      <Option name="component_width" type="double" value="250"/>
+      <Option name="dependencies"/>
+      <Option name="id" type="QString" value="extraire"/>
+      <Option name="outputs" type="Map">
+        <Option name="Dossier de sortie" type="Map">
+          <Option name="child_id" type="QString" value="extraire"/>
+          <Option name="color" type="QString" value=""/>
+          <Option name="comment" type="Map">
+            <Option name="color" type="QString" value=""/>
+            <Option name="component_description" type="QString" value=""/>
+            <Option name="component_height" type="double" value="60"/>
+            <Option name="component_pos_x" type="double" value="0"/>
+            <Option name="component_pos_y" type="double" value="0"/>
+            <Option name="component_width" type="double" value="100"/>
+            <Option name="outputs_collapsed" type="bool" value="true"/>
+            <Option name="parameters_collapsed" type="bool" value="true"/>
+          </Option>
+          <Option name="component_description" type="QString" value="Dossier de sortie"/>
+          <Option name="component_height" type="double" value="44"/>
+          <Option name="component_pos_x" type="double" value="720"/>
+          <Option name="component_pos_y" type="double" value="590"/>
+          <Option name="component_width" type="double" value="250"/>
+          <Option name="default_value" type="invalid"/>
+          <Option name="mandatory" type="bool" value="false"/>
+          <Option name="name" type="QString" value="Dossier de sortie"/>
+          <Option name="output_name" type="QString" value="OUTPUT_FOLDER"/>
+          <Option name="outputs_collapsed" type="bool" value="true"/>
+          <Option name="parameters_collapsed" type="bool" value="true"/>
+        </Option>
+      </Option>
+      <Option name="outputs_collapsed" type="bool" value="true"/>
+      <Option name="parameters_collapsed" type="bool" value="true"/>
+      <Option name="params" type="Map">
+        <Option name="FORMAT" type="List">
+          <Option type="Map">
+            <Option name="source" type="int" value="2"/>
+            <Option name="static_value" type="QString" value="GPKG"/>
+          </Option>
+        </Option>
+        <Option name="LOAD_RESULTS" type="List">
+          <Option type="Map">
+            <Option name="parameter_name" type="QString" value="charger"/>
+            <Option name="source" type="int" value="0"/>
+          </Option>
+        </Option>
+        <Option name="MERGE" type="List">
+          <Option type="Map">
+            <Option name="source" type="int" value="2"/>
+            <Option name="static_value" type="bool" value="true"/>
+          </Option>
+        </Option>
+        <Option name="PROCESS_ID" type="List">
+          <Option type="Map">
+            <Option name="parameter_name" type="QString" value="produit"/>
+            <Option name="source" type="int" value="0"/>
+          </Option>
+        </Option>
+        <Option name="SRS" type="List">
+          <Option type="Map">
+            <Option name="parameter_name" type="QString" value="projection"/>
+            <Option name="source" type="int" value="0"/>
+          </Option>
+        </Option>
+        <Option name="TABLES" type="List">
+          <Option type="Map">
+            <Option name="parameter_name" type="QString" value="tables"/>
+            <Option name="source" type="int" value="0"/>
+          </Option>
+        </Option>
+        <Option name="ZONE" type="List">
+          <Option type="Map">
+            <Option name="child_id" type="QString" value="tampon_zone"/>
+            <Option name="output_name" type="QString" value="OUTPUT"/>
+            <Option name="source" type="int" value="1"/>
+          </Option>
+        </Option>
+      </Option>
+    </Option>
+    <Option name="reprojeter" type="Map">
+      <Option name="active" type="bool" value="true"/>
+      <Option name="alg_config"/>
+      <Option name="alg_id" type="QString" value="native:reprojectlayer"/>
+      <Option name="color" type="QString" value=""/>
+      <Option name="comment" type="Map">
+        <Option name="color" type="QString" value=""/>
+        <Option name="component_description" type="QString" value=""/>
+        <Option name="component_height" type="double" value="60"/>
+        <Option name="component_pos_x" type="double" value="0"/>
+        <Option name="component_pos_y" type="double" value="0"/>
+        <Option name="component_width" type="double" value="100"/>
+        <Option name="outputs_collapsed" type="bool" value="true"/>
+        <Option name="parameters_collapsed" type="bool" value="true"/>
+      </Option>
+      <Option name="component_description" type="QString" value="Passer la zone en mètres"/>
+      <Option name="component_height" type="double" value="44"/>
+      <Option name="component_pos_x" type="double" value="140"/>
+      <Option name="component_pos_y" type="double" value="230"/>
+      <Option name="component_width" type="double" value="250"/>
+      <Option name="dependencies"/>
+      <Option name="id" type="QString" value="reprojeter"/>
+      <Option name="outputs"/>
+      <Option name="outputs_collapsed" type="bool" value="true"/>
+      <Option name="parameters_collapsed" type="bool" value="true"/>
+      <Option name="params" type="Map">
+        <Option name="INPUT" type="List">
+          <Option type="Map">
+            <Option name="parameter_name" type="QString" value="zone"/>
+            <Option name="source" type="int" value="0"/>
+          </Option>
+        </Option>
+        <Option name="TARGET_CRS" type="List">
+          <Option type="Map">
+            <Option name="parameter_name" type="QString" value="scr_tampon"/>
+            <Option name="source" type="int" value="0"/>
+          </Option>
+        </Option>
+      </Option>
+    </Option>
+    <Option name="tampon_zone" type="Map">
+      <Option name="active" type="bool" value="true"/>
+      <Option name="alg_config"/>
+      <Option name="alg_id" type="QString" value="native:buffer"/>
+      <Option name="color" type="QString" value=""/>
+      <Option name="comment" type="Map">
+        <Option name="color" type="QString" value=""/>
+        <Option name="component_description" type="QString" value=""/>
+        <Option name="component_height" type="double" value="60"/>
+        <Option name="component_pos_x" type="double" value="0"/>
+        <Option name="component_pos_y" type="double" value="0"/>
+        <Option name="component_width" type="double" value="100"/>
+        <Option name="outputs_collapsed" type="bool" value="true"/>
+        <Option name="parameters_collapsed" type="bool" value="true"/>
+      </Option>
+      <Option name="component_description" type="QString" value="Ajouter le tampon"/>
+      <Option name="component_height" type="double" value="44"/>
+      <Option name="component_pos_x" type="double" value="140"/>
+      <Option name="component_pos_y" type="double" value="360"/>
+      <Option name="component_width" type="double" value="250"/>
+      <Option name="dependencies"/>
+      <Option name="id" type="QString" value="tampon_zone"/>
+      <Option name="outputs"/>
+      <Option name="outputs_collapsed" type="bool" value="true"/>
+      <Option name="parameters_collapsed" type="bool" value="true"/>
+      <Option name="params" type="Map">
+        <Option name="DISSOLVE" type="List">
+          <Option type="Map">
+            <Option name="source" type="int" value="2"/>
+            <Option name="static_value" type="bool" value="true"/>
+          </Option>
+        </Option>
+        <Option name="DISTANCE" type="List">
+          <Option type="Map">
+            <Option name="parameter_name" type="QString" value="tampon"/>
+            <Option name="source" type="int" value="0"/>
+          </Option>
+        </Option>
+        <Option name="END_CAP_STYLE" type="List">
+          <Option type="Map">
+            <Option name="source" type="int" value="2"/>
+            <Option name="static_value" type="int" value="0"/>
+          </Option>
+        </Option>
+        <Option name="INPUT" type="List">
+          <Option type="Map">
+            <Option name="child_id" type="QString" value="reprojeter"/>
+            <Option name="output_name" type="QString" value="OUTPUT"/>
+            <Option name="source" type="int" value="1"/>
+          </Option>
+        </Option>
+        <Option name="JOIN_STYLE" type="List">
+          <Option type="Map">
+            <Option name="source" type="int" value="2"/>
+            <Option name="static_value" type="int" value="0"/>
+          </Option>
+        </Option>
+        <Option name="MITER_LIMIT" type="List">
+          <Option type="Map">
+            <Option name="source" type="int" value="2"/>
+            <Option name="static_value" type="int" value="2"/>
+          </Option>
+        </Option>
+        <Option name="SEGMENTS" type="List">
+          <Option type="Map">
+            <Option name="source" type="int" value="2"/>
+            <Option name="static_value" type="int" value="5"/>
+          </Option>
+        </Option>
+      </Option>
+    </Option>
+  </Option>
+  <Option name="designerParameterValues"/>
+  <Option name="groupBoxes"/>
+  <Option name="help" type="Map">
+    <Option name="ALG_CREATOR" type="QString" value="IGNF-Xavier"/>
+    <Option name="ALG_DESC" type="QString" value="&lt;p>Extrait un produit de la Géoplateforme (BD TOPO® par défaut) sur une zone, élargie au besoin d'un tampon en mètres, puis télécharge le GeoPackage et l'ajoute au projet.&lt;/p>&lt;p>&lt;b>Avant de lancer :&lt;/b> installez le plugin GPF Extraction 3.14.0 ou plus récent et connectez-vous depuis sa fenêtre. Le service n'accepte qu'une extraction à la fois par compte. La fenêtre reste réactive pendant l'attente : le journal suit l'avancement et le bouton « Annuler » agit.&lt;/p>"/>
+    <Option name="ALG_HELP_CREATOR" type="QString" value="IGNF-Xavier"/>
+    <Option name="ALG_VERSION" type="QString" value="1.0"/>
+    <Option name="HELP_URL" type="QString" value="https://ignf-xavier.github.io/qgis_gpf_extraction/aide.html#qgis-modele"/>
+    <Option name="charger" type="QString" value="Ajoute les fichiers téléchargés au projet en cours."/>
+    <Option name="produit" type="QString" value="Une partie du nom du produit tel que la fenêtre du plugin l'affiche (ex. BDTOPO_FRA : le millésime le plus récent est retenu), ou son identifiant."/>
+    <Option name="projection" type="QString" value="Projection des fichiers produits. Vide : celle de la donnée."/>
+    <Option name="scr_tampon" type="QString" value="Projection en mètres dans laquelle le tampon est calculé. Lambert-93 convient à la France métropolitaine ; outre-mer, choisissez la projection UTM locale."/>
+    <Option name="tables" type="QString" value="Noms des tables séparés par des virgules, sans espace obligatoire. Vide : toutes les tables géographiques du produit."/>
+    <Option name="tampon" type="QString" value="Marge ajoutée autour de la zone, en mètres. 0 : la zone telle quelle."/>
+    <Option name="zone" type="QString" value="Couche de polygones qui délimite le secteur. Cochez « Entités sélectionnées uniquement » pour n'utiliser que la sélection."/>
+  </Option>
+  <Option name="internal_version" type="QString" value="Version2"/>
+  <Option name="modelVariables"/>
+  <Option name="model_group" type="QString" value="GPF Extraction"/>
+  <Option name="model_name" type="QString" value="Extraire autour d'une zone"/>
+  <Option name="outputGroup" type="QString" value=""/>
+  <Option name="outputOrder"/>
+  <Option name="parameterDefinitions" type="Map">
+    <Option name="charger" type="Map">
+      <Option name="default" type="bool" value="true"/>
+      <Option name="defaultGui" type="invalid"/>
+      <Option name="description" type="QString" value="Ajouter le résultat au projet"/>
+      <Option name="flags" type="int" value="0"/>
+      <Option name="help" type="QString" value="Ajoute les fichiers téléchargés au projet en cours."/>
+      <Option name="metadata"/>
+      <Option name="name" type="QString" value="charger"/>
+      <Option name="parameter_type" type="QString" value="boolean"/>
+    </Option>
+    <Option name="dossier_de_sortie" type="Map">
+      <Option name="create_by_default" type="bool" value="true"/>
+      <Option name="default" type="invalid"/>
+      <Option name="defaultGui" type="invalid"/>
+      <Option name="description" type="QString" value="Dossier de sortie"/>
+      <Option name="flags" type="int" value="0"/>
+      <Option name="help" type="QString" value=""/>
+      <Option name="metadata" type="Map">
+        <Option name="_modelChildId" type="QString" value="extraire"/>
+        <Option name="_modelChildOutputName" type="QString" value="Dossier de sortie"/>
+        <Option name="_modelChildProvider" type="QString" value="gpf_extraction"/>
+      </Option>
+      <Option name="name" type="QString" value="dossier_de_sortie"/>
+      <Option name="parameter_type" type="QString" value="folderDestination"/>
+      <Option name="supports_non_file_outputs" type="bool" value="true"/>
+    </Option>
+    <Option name="produit" type="Map">
+      <Option name="default" type="QString" value="BDTOPO_FRA"/>
+      <Option name="defaultGui" type="invalid"/>
+      <Option name="description" type="QString" value="Produit (nom ou identifiant)"/>
+      <Option name="flags" type="int" value="0"/>
+      <Option name="help" type="QString" value="Une partie du nom du produit tel que la fenêtre du plugin l'affiche (ex. BDTOPO_FRA : le millésime le plus récent est retenu), ou son identifiant."/>
+      <Option name="metadata"/>
+      <Option name="multiline" type="bool" value="false"/>
+      <Option name="name" type="QString" value="produit"/>
+      <Option name="parameter_type" type="QString" value="string"/>
+    </Option>
+    <Option name="projection" type="Map">
+      <Option name="default" type="invalid"/>
+      <Option name="defaultGui" type="invalid"/>
+      <Option name="description" type="QString" value="Projection du résultat (vide = celle de la donnée)"/>
+      <Option name="flags" type="int" value="8"/>
+      <Option name="help" type="QString" value="Projection des fichiers produits. Vide : celle de la donnée."/>
+      <Option name="metadata"/>
+      <Option name="name" type="QString" value="projection"/>
+      <Option name="parameter_type" type="QString" value="crs"/>
+    </Option>
+    <Option name="scr_tampon" type="Map">
+      <Option name="default" type="QString" value="EPSG:2154"/>
+      <Option name="defaultGui" type="invalid"/>
+      <Option name="description" type="QString" value="Projection métrique du tampon"/>
+      <Option name="flags" type="int" value="2"/>
+      <Option name="help" type="QString" value="Projection en mètres dans laquelle le tampon est calculé. Lambert-93 convient à la France métropolitaine ; outre-mer, choisissez la projection UTM locale."/>
+      <Option name="metadata"/>
+      <Option name="name" type="QString" value="scr_tampon"/>
+      <Option name="parameter_type" type="QString" value="crs"/>
+    </Option>
+    <Option name="tables" type="Map">
+      <Option name="default" type="QString" value="batiment,troncon_de_route"/>
+      <Option name="defaultGui" type="invalid"/>
+      <Option name="description" type="QString" value="Tables (vide = toutes)"/>
+      <Option name="flags" type="int" value="8"/>
+      <Option name="help" type="QString" value="Noms des tables séparés par des virgules, sans espace obligatoire. Vide : toutes les tables géographiques du produit."/>
+      <Option name="metadata"/>
+      <Option name="multiline" type="bool" value="false"/>
+      <Option name="name" type="QString" value="tables"/>
+      <Option name="parameter_type" type="QString" value="string"/>
+    </Option>
+    <Option name="tampon" type="Map">
+      <Option name="data_type" type="int" value="0"/>
+      <Option name="default" type="int" value="0"/>
+      <Option name="defaultGui" type="invalid"/>
+      <Option name="description" type="QString" value="Tampon autour de la zone (mètres)"/>
+      <Option name="flags" type="int" value="0"/>
+      <Option name="help" type="QString" value="Marge ajoutée autour de la zone, en mètres. 0 : la zone telle quelle."/>
+      <Option name="max" type="double" value="1.7976931348623157e+308"/>
+      <Option name="metadata"/>
+      <Option name="min" type="double" value="0"/>
+      <Option name="name" type="QString" value="tampon"/>
+      <Option name="parameter_type" type="QString" value="number"/>
+    </Option>
+    <Option name="zone" type="Map">
+      <Option name="data_types" type="List">
+        <Option type="int" value="2"/>
+      </Option>
+      <Option name="default" type="invalid"/>
+      <Option name="defaultGui" type="invalid"/>
+      <Option name="description" type="QString" value="Zone (polygones)"/>
+      <Option name="flags" type="int" value="0"/>
+      <Option name="help" type="QString" value="Couche de polygones qui délimite le secteur. Cochez « Entités sélectionnées uniquement » pour n'utiliser que la sélection."/>
+      <Option name="metadata"/>
+      <Option name="name" type="QString" value="zone"/>
+      <Option name="parameter_type" type="QString" value="source"/>
+    </Option>
+  </Option>
+  <Option name="parameterOrder" type="StringList">
+    <Option type="QString" value="zone"/>
+    <Option type="QString" value="tampon"/>
+    <Option type="QString" value="produit"/>
+    <Option type="QString" value="tables"/>
+    <Option type="QString" value="projection"/>
+    <Option type="QString" value="charger"/>
+    <Option type="QString" value="dossier_de_sortie"/>
+    <Option type="QString" value="scr_tampon"/>
+  </Option>
+  <Option name="parameters" type="Map">
+    <Option name="charger" type="Map">
+      <Option name="color" type="QString" value=""/>
+      <Option name="comment" type="Map">
+        <Option name="color" type="QString" value=""/>
+        <Option name="component_description" type="QString" value=""/>
+        <Option name="component_height" type="double" value="60"/>
+        <Option name="component_pos_x" type="double" value="0"/>
+        <Option name="component_pos_y" type="double" value="0"/>
+        <Option name="component_width" type="double" value="100"/>
+        <Option name="outputs_collapsed" type="bool" value="true"/>
+        <Option name="parameters_collapsed" type="bool" value="true"/>
+      </Option>
+      <Option name="component_description" type="QString" value="Ajouter le résultat au projet"/>
+      <Option name="component_height" type="double" value="44"/>
+      <Option name="component_pos_x" type="double" value="700"/>
+      <Option name="component_pos_y" type="double" value="390"/>
+      <Option name="component_width" type="double" value="250"/>
+      <Option name="name" type="QString" value="charger"/>
+      <Option name="outputs_collapsed" type="bool" value="true"/>
+      <Option name="parameters_collapsed" type="bool" value="true"/>
+    </Option>
+    <Option name="produit" type="Map">
+      <Option name="color" type="QString" value=""/>
+      <Option name="comment" type="Map">
+        <Option name="color" type="QString" value=""/>
+        <Option name="component_description" type="QString" value=""/>
+        <Option name="component_height" type="double" value="60"/>
+        <Option name="component_pos_x" type="double" value="0"/>
+        <Option name="component_pos_y" type="double" value="0"/>
+        <Option name="component_width" type="double" value="100"/>
+        <Option name="outputs_collapsed" type="bool" value="true"/>
+        <Option name="parameters_collapsed" type="bool" value="true"/>
+      </Option>
+      <Option name="component_description" type="QString" value="Produit (nom ou identifiant)"/>
+      <Option name="component_height" type="double" value="44"/>
+      <Option name="component_pos_x" type="double" value="700"/>
+      <Option name="component_pos_y" type="double" value="60"/>
+      <Option name="component_width" type="double" value="250"/>
+      <Option name="name" type="QString" value="produit"/>
+      <Option name="outputs_collapsed" type="bool" value="true"/>
+      <Option name="parameters_collapsed" type="bool" value="true"/>
+    </Option>
+    <Option name="projection" type="Map">
+      <Option name="color" type="QString" value=""/>
+      <Option name="comment" type="Map">
+        <Option name="color" type="QString" value=""/>
+        <Option name="component_description" type="QString" value=""/>
+        <Option name="component_height" type="double" value="60"/>
+        <Option name="component_pos_x" type="double" value="0"/>
+        <Option name="component_pos_y" type="double" value="0"/>
+        <Option name="component_width" type="double" value="100"/>
+        <Option name="outputs_collapsed" type="bool" value="true"/>
+        <Option name="parameters_collapsed" type="bool" value="true"/>
+      </Option>
+      <Option name="component_description" type="QString" value="Projection du résultat (vide = celle de la donnée)"/>
+      <Option name="component_height" type="double" value="44"/>
+      <Option name="component_pos_x" type="double" value="700"/>
+      <Option name="component_pos_y" type="double" value="280"/>
+      <Option name="component_width" type="double" value="250"/>
+      <Option name="name" type="QString" value="projection"/>
+      <Option name="outputs_collapsed" type="bool" value="true"/>
+      <Option name="parameters_collapsed" type="bool" value="true"/>
+    </Option>
+    <Option name="scr_tampon" type="Map">
+      <Option name="color" type="QString" value=""/>
+      <Option name="comment" type="Map">
+        <Option name="color" type="QString" value=""/>
+        <Option name="component_description" type="QString" value=""/>
+        <Option name="component_height" type="double" value="60"/>
+        <Option name="component_pos_x" type="double" value="0"/>
+        <Option name="component_pos_y" type="double" value="0"/>
+        <Option name="component_width" type="double" value="100"/>
+        <Option name="outputs_collapsed" type="bool" value="true"/>
+        <Option name="parameters_collapsed" type="bool" value="true"/>
+      </Option>
+      <Option name="component_description" type="QString" value="Projection métrique du tampon"/>
+      <Option name="component_height" type="double" value="44"/>
+      <Option name="component_pos_x" type="double" value="420"/>
+      <Option name="component_pos_y" type="double" value="170"/>
+      <Option name="component_width" type="double" value="250"/>
+      <Option name="name" type="QString" value="scr_tampon"/>
+      <Option name="outputs_collapsed" type="bool" value="true"/>
+      <Option name="parameters_collapsed" type="bool" value="true"/>
+    </Option>
+    <Option name="tables" type="Map">
+      <Option name="color" type="QString" value=""/>
+      <Option name="comment" type="Map">
+        <Option name="color" type="QString" value=""/>
+        <Option name="component_description" type="QString" value=""/>
+        <Option name="component_height" type="double" value="60"/>
+        <Option name="component_pos_x" type="double" value="0"/>
+        <Option name="component_pos_y" type="double" value="0"/>
+        <Option name="component_width" type="double" value="100"/>
+        <Option name="outputs_collapsed" type="bool" value="true"/>
+        <Option name="parameters_collapsed" type="bool" value="true"/>
+      </Option>
+      <Option name="component_description" type="QString" value="Tables (vide = toutes)"/>
+      <Option name="component_height" type="double" value="44"/>
+      <Option name="component_pos_x" type="double" value="700"/>
+      <Option name="component_pos_y" type="double" value="170"/>
+      <Option name="component_width" type="double" value="250"/>
+      <Option name="name" type="QString" value="tables"/>
+      <Option name="outputs_collapsed" type="bool" value="true"/>
+      <Option name="parameters_collapsed" type="bool" value="true"/>
+    </Option>
+    <Option name="tampon" type="Map">
+      <Option name="color" type="QString" value=""/>
+      <Option name="comment" type="Map">
+        <Option name="color" type="QString" value=""/>
+        <Option name="component_description" type="QString" value=""/>
+        <Option name="component_height" type="double" value="60"/>
+        <Option name="component_pos_x" type="double" value="0"/>
+        <Option name="component_pos_y" type="double" value="0"/>
+        <Option name="component_width" type="double" value="100"/>
+        <Option name="outputs_collapsed" type="bool" value="true"/>
+        <Option name="parameters_collapsed" type="bool" value="true"/>
+      </Option>
+      <Option name="component_description" type="QString" value="Tampon autour de la zone (mètres)"/>
+      <Option name="component_height" type="double" value="44"/>
+      <Option name="component_pos_x" type="double" value="420"/>
+      <Option name="component_pos_y" type="double" value="60"/>
+      <Option name="component_width" type="double" value="250"/>
+      <Option name="name" type="QString" value="tampon"/>
+      <Option name="outputs_collapsed" type="bool" value="true"/>
+      <Option name="parameters_collapsed" type="bool" value="true"/>
+    </Option>
+    <Option name="zone" type="Map">
+      <Option name="color" type="QString" value=""/>
+      <Option name="comment" type="Map">
+        <Option name="color" type="QString" value=""/>
+        <Option name="component_description" type="QString" value=""/>
+        <Option name="component_height" type="double" value="60"/>
+        <Option name="component_pos_x" type="double" value="0"/>
+        <Option name="component_pos_y" type="double" value="0"/>
+        <Option name="component_width" type="double" value="100"/>
+        <Option name="outputs_collapsed" type="bool" value="true"/>
+        <Option name="parameters_collapsed" type="bool" value="true"/>
+      </Option>
+      <Option name="component_description" type="QString" value="Zone (polygones)"/>
+      <Option name="component_height" type="double" value="44"/>
+      <Option name="component_pos_x" type="double" value="140"/>
+      <Option name="component_pos_y" type="double" value="60"/>
+      <Option name="component_width" type="double" value="250"/>
+      <Option name="name" type="QString" value="zone"/>
+      <Option name="outputs_collapsed" type="bool" value="true"/>
+      <Option name="parameters_collapsed" type="bool" value="true"/>
+    </Option>
+  </Option>
+</Option>
