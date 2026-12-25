@@ -1,10 +1,8 @@
 #! python3  # noqa: E265
 
-"""Algorithme de traitement « Extraire depuis la Géoplateforme ».
-
-Même requête que le dialogue principal (emprise obligatoire, filtre dans le SRS natif de la donnée,
-contour ajusté au budget de la requête, colonnes complètes) mais utilisable dans un modèle, en lot
-ou depuis la console Python : `processing.run("gpf_extraction:extract", {...})`.
+"""Traitement « Extraire depuis la Géoplateforme » : lance, attend et récupère, en un seul bloc pour
+les modèles, le traitement par lot ou la console :
+`processing.run("gpf_extraction:extract", {...})`.
 
 S'exécute en arrière-plan : QGIS ne se fige pas pendant l'attente du job, et un modèle transmet les
 erreurs telles quelles. Le client réseau a une instance par fil ; seul l'ajout des couches au projet
@@ -17,82 +15,32 @@ import tempfile
 from pathlib import Path
 
 from qgis.core import (
-    QgsCoordinateReferenceSystem,
-    QgsCoordinateTransform,
-    QgsFeatureRequest,
-    QgsGeometry,
-    QgsProcessing,
-    QgsProcessingAlgorithm,
-    QgsProcessingException,
-    QgsProcessingParameterBoolean,
-    QgsProcessingParameterCrs,
-    QgsProcessingParameterExtent,
-    QgsProcessingParameterFeatureSource,
-    QgsProcessingParameterFolderDestination,
-    QgsProcessingParameterString,
     QgsProcessingOutputString,
-    QgsProject,
+    QgsProcessingParameterBoolean,
+    QgsProcessingParameterFolderDestination,
+    QgsProcessingParameterNumber,
+    QgsProcessingParameterString,
 )
-from qgis.PyQt.QtCore import QCoreApplication, QEventLoop, QTimer
 
-from gpf_extraction.core.exceptions import ApiRequestError, JobFailedError
-from gpf_extraction.core.extent_fit import FIT_AUTO, FIT_PRECISE
-from gpf_extraction.core.extraction_api_client import ExtractionApiClient
-from gpf_extraction.core.gpkg_merge import remove_empty_layers
-from gpf_extraction.core.predicates import DEFAULT_PREDICATES
-from gpf_extraction.core.products import resolve_product
-from gpf_extraction.core.relations import (
-    build_relations,
-    compute_fit,
-    extent_sql_expression,
-    filter_budget_bytes,
-    other_bytes,
-)
-from gpf_extraction.core.stored_data import StoredDataClient
-from gpf_extraction.toolbelt.preferences import PlgOptionsManager
+from gpf_extraction.core.exceptions import ApiRequestError
+from gpf_extraction.core.i18n import tr
+from gpf_extraction.core.job_batch import split_evenly
+from gpf_extraction.core.job_registry import JobRegistry
+from gpf_extraction.processing import common
 
-_MULTILAYER_FORMATS = ("GPKG", "PGDUMP")
+#: Nouveaux essais quand le service n'a pas encore libéré le job du lot précédent (HTTP 429).
+BUSY_RETRIES = 20
 
 
-def _wait(seconds: float, feedback) -> bool:
-    """Attend sans figer QGIS ; False si l'utilisateur a annulé entre-temps."""
-    remaining = seconds
-    while remaining > 0:
-        if feedback.isCanceled():
-            return False
-        loop = QEventLoop()
-        QTimer.singleShot(int(min(1, remaining) * 1000), loop.quit)
-        loop.exec()
-        remaining -= 1
-    return not feedback.isCanceled()
-
-
-class ExtractAlgorithm(QgsProcessingAlgorithm):
-    PROCESS_ID = "PROCESS_ID"
-    TABLES = "TABLES"
-    ZONE = "ZONE"
-    EXTENT = "EXTENT"
-    FORMAT = "FORMAT"
-    MERGE = "MERGE"
-    SRS = "SRS"
-    OUTPUT_FOLDER = "OUTPUT_FOLDER"
-    LOAD_RESULTS = "LOAD_RESULTS"
-    JOB_ID = "JOB_ID"
-
-    def tr(self, message: str) -> str:
-        return QCoreApplication.translate(self.__class__.__name__, message)
-
-    def createInstance(self):
-        return ExtractAlgorithm()
-
+class ExtractAlgorithm(common.GpfAlgorithm):
     def name(self) -> str:
         return "extract"
 
     def displayName(self) -> str:
-        return self.tr("Extraire depuis la Géoplateforme")
+        return tr("Extraire depuis la Géoplateforme")
 
     def shortHelpString(self) -> str:
-        return self.tr(
+        return tr(
             "Lance une extraction sur le service de la Géoplateforme (même compte que le plugin : "
             "connectez-vous d'abord depuis la fenêtre « Extraction Géoplateforme »), attend la fin "
             "du job, puis télécharge le résultat.<br><br>"
@@ -102,210 +50,121 @@ class ExtractAlgorithm(QgsProcessingAlgorithm):
             "<b>Tables</b> : noms séparés par des virgules ; vide = toutes les tables géographiques.<br>"
             "<b>Zone</b> : couche de polygones (l'option « Entités sélectionnées uniquement » est "
             "respectée) ; sinon <b>Emprise</b> rectangulaire. L'une des deux est obligatoire : sans "
-            "emprise, le service extrairait le produit entier.<br>"
+            "emprise, le service extrairait le produit entier. « Emprise d'une commune, d'un département "
+            "ou d'une région » peut fournir la zone.<br>"
             "Un contour trop détaillé est simplifié automatiquement pour respecter la taille maximale "
-            "d'une requête ; le journal indique ce qui a été envoyé.<br><br>"
+            "d'une requête ; le journal indique ce qui a été envoyé.<br>"
+            "<b>Paramètres avancés</b> : colonnes, filtres, relation spatiale, nom de l'extraction et "
+            "découpage en plusieurs lots.<br><br>"
             "Un seul job à la fois par compte : attendez la fin d'une extraction en cours."
         )
 
-    def group(self) -> str:
-        return ""
-
-    def groupId(self) -> str:
-        return ""
-
     def initAlgorithm(self, config=None):
-        self.addParameter(QgsProcessingParameterString(self.PROCESS_ID, self.tr("Produit (nom ou identifiant)")))
+        common.add_request_parameters(self)
+        self.addParameter(QgsProcessingParameterFolderDestination("OUTPUT_FOLDER", tr("Dossier de résultat")))
         self.addParameter(
-            QgsProcessingParameterString(self.TABLES, self.tr("Tables (séparées par des virgules ; vide = toutes)"), optional=True)
-        )
-        self.addParameter(
-            QgsProcessingParameterFeatureSource(
-                self.ZONE, self.tr("Zone (polygones)"), [getattr(QgsProcessing, "TypeVectorPolygon", None) or QgsProcessing.SourceType.TypeVectorPolygon], optional=True
-            )
-        )
-        self.addParameter(QgsProcessingParameterExtent(self.EXTENT, self.tr("Emprise (si pas de zone)"), optional=True))
-        self.addParameter(QgsProcessingParameterString(self.FORMAT, self.tr("Format"), defaultValue="GPKG"))
-        self.addParameter(
-            QgsProcessingParameterBoolean(
-                self.MERGE, self.tr("Toutes les tables dans un seul fichier (GPKG, PGDUMP)"), defaultValue=True
-            )
+            QgsProcessingParameterBoolean("LOAD_RESULTS", tr("Ajouter le résultat au projet"), defaultValue=True)
         )
         self.addParameter(
-            QgsProcessingParameterCrs(self.SRS, self.tr("Projection du résultat (vide = celle de la donnée)"), optional=True)
+            QgsProcessingParameterBoolean("CLIP", tr("Découper le résultat sur la zone"), defaultValue=False)
         )
-        self.addParameter(QgsProcessingParameterFolderDestination(self.OUTPUT_FOLDER, self.tr("Dossier de résultat")))
-        self.addParameter(
-            QgsProcessingParameterBoolean(self.LOAD_RESULTS, self.tr("Ajouter le résultat au projet"), defaultValue=True)
+        common.advanced(self, QgsProcessingParameterString("GPKG_NAME", tr("Nom des fichiers"), optional=True))
+        common.advanced(
+            self,
+            QgsProcessingParameterNumber(
+                "BATCH_SIZE", tr("Tables par lot (0 = un seul job)"), defaultValue=0, minValue=0
+            ),
         )
-        self.addOutput(QgsProcessingOutputString(self.JOB_ID, self.tr("Identifiant du job")))
-
-    # ------------------------------------------------------------------
-    def _zone_geometry(self, parameters, context, target_crs: QgsCoordinateReferenceSystem, feedback):
-        """Emprise dans le SRS natif de la donnée : (géométrie ou None, rectangle, libellé)."""
-        source = self.parameterAsSource(parameters, self.ZONE, context)
-        if source is not None:
-            geometries = [f.geometry() for f in source.getFeatures(QgsFeatureRequest()) if f.hasGeometry()]
-            if not geometries:
-                raise QgsProcessingException(self.tr("La zone ne contient aucune entité (ou aucune n'est sélectionnée)."))
-            merged = QgsGeometry.unaryUnion(geometries)
-            if merged is None or merged.isNull() or merged.isEmpty():
-                merged = QgsGeometry.collectGeometry(geometries)
-            if source.sourceCrs().isValid() and source.sourceCrs() != target_crs:
-                merged.transform(QgsCoordinateTransform(source.sourceCrs(), target_crs, context.transformContext()))
-            return merged, merged.boundingBox(), self.tr("{} entité(s)").format(len(geometries))
-        if parameters.get(self.EXTENT):
-            rectangle = self.parameterAsExtent(parameters, self.EXTENT, context, target_crs)
-            if not rectangle.isNull() and rectangle.width() > 0 and rectangle.height() > 0:
-                return None, rectangle, self.tr("rectangle")
-        raise QgsProcessingException(
-            self.tr("Choisissez une zone ou une emprise : sans emprise, le service extrairait le produit entier.")
-        )
-
-    def _report_failure_log(self, client, job, feedback) -> None:
-        """Écrit le journal d'un job en échec dans celui du traitement, d'où il peut être copié.
-        Un job annulé (DISMISSED) n'en a pas."""
-        if job.status.upper() != "FAILED":
-            return
-        try:
-            log_text = client.get_job_failure_log(job.job_id)
-        except (ApiRequestError, ConnectionError) as exc:
-            feedback.pushWarning(self.tr("Journal du traitement indisponible : {}").format(exc))
-            return
-        if log_text:
-            feedback.reportError(self.tr("Journal du traitement :\n{}").format(log_text))
-        else:
-            feedback.pushInfo(self.tr("Le service n'a fourni aucun journal pour ce job."))
+        self.addOutput(QgsProcessingOutputString("JOB_ID", tr("Identifiant du job")))
 
     def processAlgorithm(self, parameters, context, feedback):
-        self._to_load = None
-        settings = PlgOptionsManager.get_plg_settings()
-        auth_id = PlgOptionsManager.connected_auth_id()
-        if not auth_id:
-            raise QgsProcessingException(
-                self.tr("Pas de compte connecté : ouvrez la fenêtre du plugin et connectez-vous d'abord.")
+        self._to_load = []
+        client = common.client_for(feedback)
+        request = common.build_request(self, parameters, context, feedback, client)
+        folder = self.parameterAsString(parameters, "OUTPUT_FOLDER", context) or tempfile.gettempdir()
+        add_to_project = self.parameterAsBool(parameters, "LOAD_RESULTS", context)
+        clip = self.parameterAsBool(parameters, "CLIP", context)
+        gpkg_name = self.parameterAsString(parameters, "GPKG_NAME", context).strip()
+        size = self.parameterAsInt(parameters, "BATCH_SIZE", context)
+
+        batches = [request.tables]
+        if size and len(request.tables) > size:
+            batches = split_evenly(request.tables, -(-len(request.tables) // size))
+
+        jobs = []
+        for number, tables in enumerate(batches, start=1):
+            suffix = f" (lot {number}/{len(batches)})" if len(batches) > 1 else ""
+            # un sous-dossier par lot : le serveur donne le même nom aux fichiers de chaque job
+            dest = str(Path(folder) / f"lot{number}") if suffix else folder
+            name = f"{gpkg_name}_lot{number}" if gpkg_name and suffix else gpkg_name
+            body = request.body_for(tables)
+            job = self._launch(client, request, body, suffix, number > 1, feedback)
+            jobs.append(job.job_id)
+            common.track(
+                job,
+                request,
+                product_name=request.source_name + suffix,
+                requested_tables=len(tables),
+                output_dir=dest,
+                gpkg_name=name,
+                clip_to_extent=clip,
             )
-        client = ExtractionApiClient(authcfg=auth_id, api_base=settings.api_base)
-        query = self.parameterAsString(parameters, self.PROCESS_ID, context).strip()
 
-        try:
-            product, candidates = resolve_product(client.list_processes(), query)
-            if product is None:
-                listed = "\n".join(f"- {p.title} ({p.id})" for p in candidates)
-                raise QgsProcessingException(
-                    self.tr("« {} » ne désigne pas un seul produit. Précisez parmi :\n{}").format(query, listed)
+            job = common.wait_for_job(client, job, feedback)
+            if job is None:
+                self._cancel(client, jobs[-1], feedback)
+            common.check_success(client, job, feedback)
+            result = common.retrieve(client, job.job_id, dest, len(tables), feedback)
+            paths = result.paths
+            if name:
+                from gpf_extraction.gui.job_result_loader import apply_gpkg_name
+
+                data = [p for p in paths if p.suffix.lower() != ".json"]
+                paths = apply_gpkg_name(data, name, feedback.pushInfo)
+            self._to_load.append(
+                common.ToLoad(
+                    paths=paths,
+                    source_name=request.source_name,
+                    add_to_project=add_to_project,
+                    clip_wkt=request.extent_wkt if clip else "",
                 )
-            process_id = product.id
-            process = client.get_process(process_id)
-        except ApiRequestError as exc:
-            raise QgsProcessingException(self.tr("Produit « {} » introuvable : {}").format(query, exc)) from exc
-        if not process.described_by_url:
-            raise QgsProcessingException(self.tr("Ce processus ne décrit pas ses tables : utilisez la fenêtre du plugin."))
-        stored = StoredDataClient(authcfg=auth_id).get(process.described_by_url)
-        feedback.pushInfo(self.tr("Produit : {} ({})").format(process.title, stored.srs or "SRS inconnu"))
+            )
 
-        # -- Tables ------------------------------------------------------------
-        by_name = {t.name: t for t in stored.tables}
-        wanted = [n.strip() for n in self.parameterAsString(parameters, self.TABLES, context).split(",") if n.strip()]
-        unknown = [n for n in wanted if n not in by_name]
-        if unknown:
-            raise QgsProcessingException(self.tr("Table(s) inconnue(s) : {}").format(", ".join(unknown)))
-        tables = [by_name[n] for n in wanted] if wanted else [t for t in stored.tables if t.geometry_attribute]
-        if not tables:
-            raise QgsProcessingException(self.tr("Aucune table à extraire."))
+        return {"OUTPUT_FOLDER": str(Path(folder)), "JOB_ID": ";".join(jobs)}
 
-        # -- Emprise, dans le SRS natif (le filtre est évalué sur la donnée stockée) --
-        native = (stored.srs or "EPSG:4326").strip()
-        srid = int(native.rsplit(":", 1)[-1]) if native.rsplit(":", 1)[-1].isdigit() else 4326
-        geometry, rectangle, zone_label = self._zone_geometry(
-            parameters, context, QgsCoordinateReferenceSystem(native), feedback
-        )
-        fit = None
-        if geometry is not None:
-            budget = filter_budget_bytes(len(tables), DEFAULT_PREDICATES, other_bytes(tables))
-            fit = compute_fit(geometry, srid, FIT_AUTO, budget)
-            message = self.tr("Emprise ({}) envoyée : {}").format(zone_label, fit.describe())
-            (feedback.pushInfo if fit.kind == FIT_PRECISE else feedback.pushWarning)(message)
-        relations = build_relations(
-            tables, extent_sql_expression(fit, rectangle, srid), DEFAULT_PREDICATES
-        )
-
-        # -- Corps de requête --------------------------------------------------
-        output_format = self.parameterAsString(parameters, self.FORMAT, context).strip() or "GPKG"
-        output_crs = self.parameterAsCrs(parameters, self.SRS, context)
-        inputs = {
-            "relations": relations,
-            "format": output_format,
-            "srs": output_crs.authid() if output_crs.isValid() else native,
-        }
-        if output_format.upper() in _MULTILAYER_FORMATS:
-            inputs["append"] = self.parameterAsBool(parameters, self.MERGE, context)
-        body = {"inputs": inputs, "outputs": {output_id: {} for output_id in process.output_ids if output_id != "jobName"}}
-
-        try:
-            job = client.execute(process_id, body)
-        except ApiRequestError as exc:
-            from gpf_extraction.core.api_errors import error_hint
-
-            hint = error_hint(exc.status_code, merge=inputs.get("append") is True, tables=len(tables))
-            raise QgsProcessingException(f"{exc}\n{hint}".strip()) from exc
-        feedback.pushInfo(self.tr("Job lancé : {}").format(job.job_id))
-
-        # -- Suivi -------------------------------------------------------------
-        interval = max(5, int(settings.status_check_sleep or 15))
-        while not (job.is_successful or job.is_failed):
-            if not _wait(interval, feedback):
-                try:
-                    client.delete_job(job.job_id)
-                    feedback.pushInfo(self.tr("Job annulé."))
-                except (ApiRequestError, ConnectionError) as exc:
-                    feedback.reportError(self.tr("Annulation du job impossible : {}").format(exc))
-                    feedback.reportError(
-                        self.tr(
-                            "Le job {} continue sur le serveur : « Importer les jobs du serveur » permet de le suivre."
-                        ).format(job.job_id)
-                    )
-                raise QgsProcessingException(self.tr("Extraction annulée."))
+    def _launch(self, client, request, body, suffix, retry_when_busy, feedback):
+        job_name = f"{request.job_name}{suffix}" if request.job_name else ""
+        retries = BUSY_RETRIES if retry_when_busy else 0
+        while True:
             try:
-                job = client.get_job(job.job_id)
+                job = client.execute_named(request.process_id, body, job_name)
+                break
             except (ApiRequestError, ConnectionError) as exc:
-                feedback.pushWarning(self.tr("Statut indisponible, nouvel essai : {}").format(exc))
-                continue
-            feedback.pushInfo(self.tr("Statut : {}").format(job.status))
-        if job.is_failed:
-            self._report_failure_log(client, job, feedback)
-            raise QgsProcessingException(self.tr("L'extraction a échoué (statut : {}).").format(job.status))
+                if retries == 0 or getattr(exc, "status_code", None) != 429:
+                    common.refused(body, exc, feedback)
+                retries -= 1
+                feedback.pushInfo(tr("Un job est encore en cours, nouvel essai dans 15 s."))
+                if not common._pause(15, feedback):
+                    common.fail(feedback, tr("Extraction annulée."))
+        feedback.pushInfo(tr("Job lancé : {}").format(job.job_id))
+        return job
 
-        # -- Résultat ----------------------------------------------------------
+    def _cancel(self, client, job_id, feedback) -> None:
+        """L'utilisateur annule : le job lancé par ce traitement est supprimé du serveur."""
         try:
-            result = client.get_job_results(job.job_id)
-        except (ApiRequestError, JobFailedError) as exc:
-            if getattr(exc, "log", ""):
-                feedback.reportError(self.tr("Journal du traitement :\n{}").format(exc.log))
-            raise QgsProcessingException(self.tr("Résultat indisponible : {}").format(exc)) from exc
-        if not result.extract_data_href:
-            raise QgsProcessingException(self.tr("Aucun fichier de résultat renvoyé par le service."))
-        folder = self.parameterAsString(parameters, self.OUTPUT_FOLDER, context) or tempfile.gettempdir()
-        dest = Path(folder)
-        dest.mkdir(parents=True, exist_ok=True)
-        paths = client.download_all_results(result.extract_data_href, dest)
-        removed = remove_empty_layers(paths)
-        for path in paths:
-            feedback.pushInfo(self.tr("Téléchargé : {}").format(path))
-        if removed:
-            feedback.pushInfo(self.tr("Couches vides retirées : {}").format(", ".join(removed)))
-
-        if self.parameterAsBool(parameters, self.LOAD_RESULTS, context):
-            self._to_load = (paths, stored.name or process.title)
-
-        return {self.OUTPUT_FOLDER: str(dest), self.JOB_ID: job.job_id}
+            client.delete_job(job_id)
+            feedback.pushInfo(tr("Job annulé."))
+            JobRegistry.remove_job(job_id)
+            JobRegistry.ignore_job(job_id)
+        except (ApiRequestError, ConnectionError) as exc:
+            feedback.reportError(tr("Annulation du job impossible : {}").format(exc))
+            feedback.reportError(
+                tr("Le job {} continue sur le serveur : « Jobs en cours » permet de le suivre.").format(job_id)
+            )
+        common.fail(feedback, tr("Extraction annulée."))
 
     def postProcessAlgorithm(self, context, feedback):
         """Ajoute les fichiers téléchargés au projet : QGIS appelle cette étape dans le fil principal."""
-        if getattr(self, "_to_load", None):
-            from gpf_extraction.gui.job_result_loader import load_results
-
-            paths, source = self._to_load
-            self._to_load = None
-            load_results(paths, context.project() or QgsProject.instance(), source, log=feedback.pushInfo)
+        items, self._to_load = getattr(self, "_to_load", []), []
+        common.load(items, context, feedback)
         return {}

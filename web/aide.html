@@ -218,7 +218,30 @@
         </figure>
 
         <h3 class="fr-h5" id="qgis-traitement">8. La Boîte à outils</h3>
-        <p>Le même traitement existe dans la Boîte à outils (« Extraire depuis la Géoplateforme »), pour l'intégrer à un modèle ou l'exécuter en série. Connectez-vous d'abord depuis la fenêtre du plugin. Le produit se désigne par une partie de son nom, par exemple <code>BDTOPO_FRA</code> (le millésime le plus récent est retenu), ou par son identifiant. Pendant l'attente, la fenêtre reste réactive et le bouton « Annuler » agit. Si le job échoue, son journal est écrit dans celui du traitement.</p>
+        <p>La fenêtre lance et récupère les extractions par les mêmes traitements que ceux de la Boîte à outils, groupe « GPF Extraction ». Ils servent aussi dans un modèle, en série ou dans la console. Connectez-vous d'abord depuis la fenêtre du plugin.</p>
+        <div class="fr-table fr-table--sm">
+          <div class="fr-table__wrapper"><div class="fr-table__container"><div class="fr-table__content">
+            <table>
+              <caption class="sr-only">Traitements du plugin</caption>
+              <thead><tr><th scope="col">Traitement</th><th scope="col">Ce qu'il fait</th><th scope="col">Identifiant</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">Extraire depuis la Géoplateforme</th><td>Lance, attend la fin du job, télécharge et ajoute au projet.</td><td><code>gpf_extraction:extract</code></td></tr>
+                <tr><th scope="row">Lancer une extraction</th><td>Crée le job et rend la main aussitôt. Le job figure dans « Jobs en cours ».</td><td><code>gpf_extraction:submit</code></td></tr>
+                <tr><th scope="row">Récupérer le résultat d'un job</th><td>Attend la fin si besoin, télécharge, découpe et ajoute au projet.</td><td><code>gpf_extraction:retrieve</code></td></tr>
+                <tr><th scope="row">Emprise d'une commune, d'un département ou d'une région</th><td>Cherche par le nom et produit la couche à brancher sur « Zone ». Aucun compte nécessaire.</td><td><code>gpf_extraction:adminboundary</code></td></tr>
+              </tbody>
+            </table>
+          </div></div></div>
+        </div>
+        <p>Le produit se désigne par une partie de son nom, par exemple <code>BDTOPO_FRA</code> (le millésime le plus récent est retenu), ou par son identifiant. Pendant l'attente, la fenêtre reste réactive et le bouton « Annuler » agit : dans « Extraire », il supprime le job sur le serveur ; dans « Récupérer le résultat », il arrête seulement l'attente. Si le job échoue, son journal est écrit dans celui du traitement.</p>
+        <p>Les paramètres avancés reprennent les choix de la fenêtre :</p>
+        <ul>
+          <li><strong>Colonnes à garder</strong> : une table par ligne, par exemple <code>batiment: cleabs, nature, hauteur</code>.</li>
+          <li><strong>Filtres</strong> : une table par ligne, avec une expression QGIS, par exemple <code>batiment: "hauteur" &gt; 10 OR "nature" = 'Église'</code>.</li>
+          <li><strong>Relation entre les objets et la zone</strong> (intersecte, contenu dans…) et <strong>contour envoyé au service</strong>.</li>
+          <li><strong>Nom de l'extraction</strong> et <strong>nom des fichiers</strong>.</li>
+          <li><strong>Tables par lot</strong> : au-delà de 0, les tables sont réparties en plusieurs jobs lancés l'un après l'autre, avec un sous-dossier <code>lot1</code>, <code>lot2</code>… pour chacun.</li>
+        </ul>
         <figure class="shot">
           <a href="aide/qgis-traitement.png"><img src="aide/qgis-traitement.png" width="1200" height="700" loading="lazy" alt="Traitement Extraire depuis la Géoplateforme : produit, tables, zone, emprise, format, projection et dossier de résultat"></a>
         </figure>

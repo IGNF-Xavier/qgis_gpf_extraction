@@ -12,10 +12,9 @@ qui permet de le retrouver plus tard (statut, téléchargement) via
 from __future__ import annotations
 
 import tempfile
-from pathlib import Path
 from typing import Optional
 
-from qgis.core import Qgis, QgsProject
+from qgis.core import Qgis, QgsProcessingException, QgsProject
 from qgis.PyQt.QtCore import QCoreApplication, QTimer, pyqtSignal
 from qgis.PyQt.QtWidgets import (
     QApplication,
@@ -28,13 +27,13 @@ from qgis.PyQt.QtWidgets import (
     QVBoxLayout,
 )
 
-from gpf_extraction.core.exceptions import ApiRequestError, JobFailedError
+from gpf_extraction.core.exceptions import ApiRequestError
 from gpf_extraction.core.extraction_api_client import ExtractionApiClient
-from gpf_extraction.core.gpkg_merge import build_generation_report, count_layers, remove_empty_layers
 from gpf_extraction.core.job_batch import BatchQueue
 from gpf_extraction.core.job_registry import JobRegistry
 from gpf_extraction.core.models import JobStatus
-from gpf_extraction.gui.job_result_loader import load_results
+from gpf_extraction.processing.alg_retrieve import RetrieveAlgorithm, retrieve_parameters
+from gpf_extraction.processing.common import GuiFeedback, StageError, run_algorithm
 from gpf_extraction.toolbelt import PlgLogger
 
 #: Garde une référence Python vivante sur chaque dialogue non-modal affiché,
@@ -171,73 +170,44 @@ class JobMonitorDialog(QDialog):
         self.progress_bar.setValue(1)
         self._append_log(self.tr("Extraction terminée, récupération du résultat..."))
 
+        feedback = GuiFeedback(client=self._client, log=self._append_log, parent=self, job=self._job)
+        clip = self._clip_to_extent and self._add_to_project
+        parameters = retrieve_parameters(
+            self._job.job_id,
+            self._output_dir or tempfile.gettempdir(),
+            self._add_to_project,
+            source_name=self._product_name,
+            requested_tables=self._requested_tables,
+            gpkg_name=self._gpkg_name,
+            clip_wkt=self._extent_wkt if clip else "",
+            clip_crs=self._extent_crs,
+        )
         try:
-            result = self._client.get_job_results(self._job.job_id)
-        except (ApiRequestError, JobFailedError) as exc:
-            self._append_log(self.tr("Impossible de récupérer le résultat : {}").format(exc))
-            if getattr(exc, "log", ""):
-                self._append_log(exc.log)
+            results = run_algorithm(RetrieveAlgorithm(), parameters, feedback, project=self._project)
+        except StageError as exc:
+            if exc.stage == "results":
+                self._append_log(self.tr("Impossible de récupérer le résultat : {}").format(exc))
+                if exc.log:
+                    self._append_log(exc.log)
+                self._notify(False, self.tr("terminée, mais le résultat n'a pas pu être récupéré"))
+            elif exc.stage == "nofile":
+                self._append_log(str(exc))
+                self._notify(False, self.tr("terminée, mais sans fichier de résultat"))
+            else:
+                self._append_log(self.tr("Échec du téléchargement : {}").format(exc))
+                self._notify(False, self.tr("terminée, mais le téléchargement a échoué"))
+            self._finish_as_closable()
+            return
+        except QgsProcessingException as exc:
+            self._append_log(str(exc))
             self._notify(False, self.tr("terminée, mais le résultat n'a pas pu être récupéré"))
             self._finish_as_closable()
             return
 
-        if result.logs:
-            self._append_log(result.logs)
-
-        if not result.extract_data_href:
-            self._append_log(
-                self.tr(
-                    "Aucun fichier de résultat renvoyé par l'API (voir le résumé : {})"
-                ).format(result.summary_href or "-")
-            )
-            self._notify(False, self.tr("terminée, mais sans fichier de résultat"))
-            self._finish_as_closable()
-            return
-
-        dest_dir = Path(self._output_dir) if self._output_dir else Path(tempfile.gettempdir())
-        dest_dir.mkdir(parents=True, exist_ok=True)
-
-        self._append_log(self.tr("Téléchargement vers {}...").format(dest_dir))
-        try:
-            downloaded_paths = self._client.download_all_results(
-                result.extract_data_href, dest_dir
-            )
-        except (ApiRequestError, ConnectionError) as exc:
-            self._append_log(self.tr("Échec du téléchargement : {}").format(exc))
-            self._notify(False, self.tr("terminée, mais le téléchargement a échoué"))
-            self._finish_as_closable()
-            return
-
-        self._downloaded_path = str(dest_dir)
-        JobRegistry.update_job(self._job.job_id, downloaded_path=self._downloaded_path)
-        for downloaded_path in downloaded_paths:
-            self._append_log(self.tr("Téléchargé : {}").format(downloaded_path))
-
-        # Compté avant le nettoyage des couches vides : ce nombre reflète ce
-        # que le serveur a réellement livré, à comparer au nombre de tables
-        # demandées. Le nettoyage qui suit retire volontairement des
-        # couches (celles sans aucune entité) ; ce n'est pas un écart à
-        # signaler comme une anomalie.
-        data_paths = [p for p in downloaded_paths if p.suffix.lower() != ".json"]
-        delivered = count_layers(data_paths)
-
-        removed_layers = remove_empty_layers(downloaded_paths)
-
-        all_empty = self._append_generation_report(delivered, removed_layers)
+        self._downloaded_path = results["OUTPUT_FOLDER"]
+        all_empty = results["EMPTY"]
         if all_empty:
             self._warn_all_empty()
-
-        if self._add_to_project:
-            load_results(
-                downloaded_paths,
-                self._project,
-                self._product_name,
-                log=self._append_log,
-                parent=self,
-                gpkg_name=self._gpkg_name,
-                clip_wkt=self._extent_wkt if self._clip_to_extent else "",
-                clip_crs=self._extent_crs,
-            )
 
         self._notify(
             not all_empty,
@@ -276,49 +246,6 @@ class JobMonitorDialog(QDialog):
         self.showNormal()
         self.raise_()
         self.activateWindow()
-
-    def _append_generation_report(self, delivered: int, removed_layers: list[str]) -> bool:
-        """Construit un petit rapport de génération (nombre de tables
-        demandées comparé au nombre de couches réellement livrées par le
-        serveur, couches vides retirées, échecs de téléchargement
-        éventuels) et le journalise à la fois dans cette fenêtre et dans le
-        panneau de messages QGIS.
-
-        Cette double journalisation est volontaire : cette fenêtre de
-        suivi n'est pas persistante (fermée, ou perdue en cas de plantage
-        de QGIS, l'utilisateur n'a alors plus accès au rapport), alors que
-        le panneau de messages QGIS reste consultable après coup.
-
-        :param delivered: nombre de couches livrées par le serveur, compté
-            *avant* le retrait des couches vides (sans quoi la comparaison
-            au nombre de tables demandées signalerait à tort un écart à
-            chaque table sans entité dans l'emprise — un cas normal, pas
-            une anomalie).
-        :type delivered: int
-
-        :return: True si le résultat est entièrement vide (voir
-            `build_generation_report`) — un cas qui mérite, en plus, un
-            avertissement qu'on ne peut pas manquer (cf. `_warn_all_empty`).
-        :rtype: bool
-        """
-        failures = getattr(self._client, "last_download_failures", None) or []
-        report_lines, all_empty = build_generation_report(
-            self._requested_tables, delivered, removed_layers, failures
-        )
-
-        if report_lines:
-            self._append_log(self.tr("Rapport :"))
-            for line in report_lines:
-                self._append_log(f"  {line}")
-
-            self.log(
-                message="Rapport de génération ({}) :\n{}".format(
-                    self._job.job_id, "\n".join(report_lines)
-                ),
-                log_level=Qgis.MessageLevel.Warning if all_empty else Qgis.MessageLevel.Info,
-            )
-
-        return all_empty
 
     def _warn_all_empty(self) -> None:
         """Avertissement bloquant pour le cas où toutes les couches livrées

@@ -8,11 +8,12 @@ QGIS, cf. `core/job_registry.py`)."""
 from __future__ import annotations
 
 import os
+import tempfile
 from dataclasses import replace
 from datetime import datetime, timezone
 from pathlib import Path
 
-from qgis.core import Qgis, QgsProject
+from qgis.core import Qgis, QgsProcessingException, QgsProject
 from qgis.PyQt.QtCore import QCoreApplication, QUrl
 from qgis.PyQt.QtGui import QDesktopServices
 from qgis.PyQt.QtWidgets import (
@@ -31,13 +32,15 @@ from qgis.PyQt.QtWidgets import (
 )
 
 from gpf_extraction.core.i18n import tr, tr_noop
-from gpf_extraction.core.exceptions import ApiRequestError, JobFailedError
+from gpf_extraction.core.exceptions import ApiRequestError
 from gpf_extraction.core.extraction_api_client import ExtractionApiClient
-from gpf_extraction.core.gpkg_merge import build_generation_report, count_layers, remove_empty_layers
 from gpf_extraction.core.job_registry import JobRegistry, TrackedJob
-from gpf_extraction.core.models import DEFAULT_OUTPUT_IDS
+from gpf_extraction.core.models import DEFAULT_OUTPUT_IDS, JobStatus
 from gpf_extraction.gui.dlg_job_log import JobLogDialog
 from gpf_extraction.gui.job_result_loader import load_results
+from gpf_extraction.processing.alg_retrieve import RetrieveAlgorithm, retrieve_parameters
+from gpf_extraction.processing.alg_submit import submit_job
+from gpf_extraction.processing.common import GuiFeedback, StageError, run_algorithm
 from gpf_extraction.toolbelt import PlgLogger, PlgOptionsManager
 
 _COLUMNS = (
@@ -363,7 +366,7 @@ class JobsDialog(QDialog):
 
         outputs = {o: {} for o in (process.output_ids or DEFAULT_OUTPUT_IDS) if o != "jobName"}
         try:
-            new_job = client.execute_named(process.id, {"inputs": inputs, "outputs": outputs}, name)
+            new_job = submit_job(client, process.id, {"inputs": inputs, "outputs": outputs}, name)
         except (ApiRequestError, ConnectionError) as exc:
             if getattr(exc, "status_code", None) == 429:
                 message = self.tr("Un job est déjà en cours sur votre compte : attendez sa fin ou annulez-le.")
@@ -435,69 +438,49 @@ class JobsDialog(QDialog):
         if job is None or client is None:
             return
 
-        try:
-            result = client.get_job_results(job.job_id)
-        except (ApiRequestError, JobFailedError, ConnectionError) as exc:
-            QMessageBox.warning(
-                self,
-                self.tr("Erreur"),
-                self.tr("Impossible de récupérer le résultat du job :\n{}").format(exc),
-            )
-            return
+        def log(message: str) -> None:
+            self.log(message=message, log_level=Qgis.MessageLevel.NoLevel)
 
-        if not result.extract_data_href:
-            QMessageBox.information(
-                self,
-                self.tr("Résultat indisponible"),
-                self.tr("L'API n'a renvoyé aucun fichier de résultat pour ce job."),
-            )
-            return
-
-        import tempfile
-
-        dest_dir = Path(job.output_dir) if job.output_dir else Path(tempfile.gettempdir())
-        dest_dir.mkdir(parents=True, exist_ok=True)
-
-        try:
-            downloaded_paths = client.download_all_results(result.extract_data_href, dest_dir)
-        except (ApiRequestError, ConnectionError) as exc:
-            QMessageBox.critical(
-                self,
-                self.tr("Erreur"),
-                self.tr("Échec du téléchargement :\n{}").format(exc),
-            )
-            return
-
-        JobRegistry.update_job(job.job_id, downloaded_path=str(dest_dir))
-        self._reload_table()
-
-        data_paths = [p for p in downloaded_paths if p.suffix.lower() != ".json"]
-
-        # Compté avant le nettoyage des couches vides : ce nombre reflète ce
-        # que le serveur a réellement livré. Le nettoyage retire ensuite
-        # volontairement des couches (celles sans aucune entité) ; ce n'est
-        # pas un écart à signaler comme une anomalie.
-        delivered = count_layers(data_paths)
-        removed_layers = remove_empty_layers(data_paths)
-
-        failures = getattr(client, "last_download_failures", None) or []
-        report_lines, all_empty = build_generation_report(
-            job.requested_tables, delivered, removed_layers, failures
+        # le bouton n'est offert que pour un job réussi : le traitement n'a pas à attendre
+        feedback = GuiFeedback(
+            client=client, log=log, parent=self, job=JobStatus(job_id=job.job_id, status="successful")
         )
-        report_text = ("\n\n" + "\n".join(report_lines)) if report_lines else ""
-        if report_lines:
-            # Journalisé en plus de la boîte de dialogue ci-dessous (message
-            # transitoire, perdu si QGIS se ferme ou plante avant que
-            # l'utilisateur ne l'ait lu) : reste consultable après coup dans
-            # le panneau des messages QGIS.
-            self.log(
-                message="Rapport de génération ({}) :\n{}".format(
-                    job.process_title or job.job_id, "\n".join(report_lines)
-                ),
-                log_level=Qgis.MessageLevel.Warning if all_empty else Qgis.MessageLevel.Info,
+        parameters = retrieve_parameters(
+            job.job_id,
+            job.output_dir or tempfile.gettempdir(),
+            False,  # la question est posée après le téléchargement
+            source_name=job.product_name,
+            requested_tables=job.requested_tables,
+            gpkg_name=job.gpkg_name,
+        )
+        try:
+            results = run_algorithm(RetrieveAlgorithm(), parameters, feedback, project=self.project)
+        except StageError as exc:
+            if exc.stage == "nofile":
+                QMessageBox.information(
+                    self,
+                    self.tr("Résultat indisponible"),
+                    self.tr("L'API n'a renvoyé aucun fichier de résultat pour ce job."),
+                )
+            elif exc.stage == "download":
+                QMessageBox.critical(self, self.tr("Erreur"), self.tr("Échec du téléchargement :\n{}").format(exc))
+            else:
+                QMessageBox.warning(
+                    self, self.tr("Erreur"), self.tr("Impossible de récupérer le résultat du job :\n{}").format(exc)
+                )
+            return
+        except QgsProcessingException as exc:
+            QMessageBox.warning(
+                self, self.tr("Erreur"), self.tr("Impossible de récupérer le résultat du job :\n{}").format(exc)
             )
+            return
 
-        if all_empty:
+        self._reload_table()
+        dest_dir = results["OUTPUT_FOLDER"]
+        downloaded_paths = [Path(p) for p in results["FILES"].split(";") if p]
+        report_text = ("\n\n" + results["REPORT"]) if results["REPORT"] else ""
+
+        if results["EMPTY"]:
             # Avertissement qu'on ne peut pas manquer, distinct de la boîte
             # de dialogue générique ci-dessous : voir `build_generation_report`.
             QMessageBox.warning(
@@ -532,7 +515,6 @@ class JobsDialog(QDialog):
                 job.product_name,
                 log=lambda msg: self.log(message=msg, log_level=Qgis.MessageLevel.NoLevel),
                 parent=self,
-                gpkg_name=job.gpkg_name,
                 clip_wkt=job.extent_wkt if job.clip_to_extent else "",
                 clip_crs=job.extent_crs,
             )

@@ -97,10 +97,20 @@ buttons and messages quoted below are the French ones.
    style lookup can take about 35 seconds the first time in a QGIS
    session.)*
 
-The same extraction exists in the Processing toolbox ("Extraire depuis la
-Géoplateforme"), for models and batch runs, with the account signed in from
-the plugin. The product is given by part of its name (e.g. `BDTOPO_FRA`, the
-most recent edition is picked). A [ready-made model](https://ignf-xavier.github.io/qgis_gpf_extraction/aide.html#qgis-modele)
+The window launches and retrieves extractions through Processing algorithms,
+also available in the toolbox, in models and in batch runs, with the account
+signed in from the plugin:
+
+| Algorithm | What it does |
+|---|---|
+| `gpf_extraction:extract` | launches, waits, downloads and loads |
+| `gpf_extraction:submit` | launches the job and returns at once |
+| `gpf_extraction:retrieve` | waits if needed, downloads, clips and loads the result of a job |
+| `gpf_extraction:adminboundary` | polygon layer of a municipality, department or region, by name |
+
+Columns, filters (QGIS expressions), spatial relation, clipping and split into
+batches are parameters too. The product is given by part of its name (e.g.
+`BDTOPO_FRA`, the most recent edition is picked). A [ready-made model](https://ignf-xavier.github.io/qgis_gpf_extraction/aide.html#qgis-modele)
 (`.model3`, help in French) extracts around a zone, with a buffer in metres.
 
 ### Extent sent, predicates and split extractions

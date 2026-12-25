@@ -107,169 +107,6 @@
     </message>
 </context>
 <context>
-    <name>ExtractAlgorithm</name>
-    <message utf8="true">
-        <source>Extraire depuis la Géoplateforme</source>
-        <translation>Extract from the Géoplateforme</translation>
-    </message>
-    <message utf8="true">
-        <source>Lance une extraction sur le service de la Géoplateforme (même compte que le plugin : connectez-vous d'abord depuis la fenêtre « Extraction Géoplateforme »), attend la fin du job, puis télécharge le résultat.&lt;br&gt;&lt;br&gt;&lt;b&gt;Produit&lt;/b&gt; : une partie de son nom tel que la fenêtre du plugin l'affiche (ex. BDTOPO_FRA), le millésime le plus récent étant retenu ; l'identifiant du processus est aussi accepté. Si le nom désigne plusieurs produits, le journal les liste.&lt;br&gt;&lt;b&gt;Tables&lt;/b&gt; : noms séparés par des virgules ; vide = toutes les tables géographiques.&lt;br&gt;&lt;b&gt;Zone&lt;/b&gt; : couche de polygones (l'option « Entités sélectionnées uniquement » est respectée) ; sinon &lt;b&gt;Emprise&lt;/b&gt; rectangulaire. L'une des deux est obligatoire : sans emprise, le service extrairait le produit entier.&lt;br&gt;Un contour trop détaillé est simplifié automatiquement pour respecter la taille maximale d'une requête ; le journal indique ce qui a été envoyé.&lt;br&gt;&lt;br&gt;Un seul job à la fois par compte : attendez la fin d'une extraction en cours.</source>
-        <translation>Runs an extraction on the Géoplateforme service (same account as the plugin: sign in first from the "Géoplateforme extraction" window), waits for the job to finish, then downloads the result.&lt;br&gt;&lt;br&gt;&lt;b&gt;Product&lt;/b&gt;: part of its name as the plugin window shows it (e.g. BDTOPO_FRA), the most recent edition being picked; the process identifier is accepted too. If the name matches several products, the log lists them.&lt;br&gt;&lt;b&gt;Tables&lt;/b&gt;: comma-separated names; empty = all geographic tables.&lt;br&gt;&lt;b&gt;Zone&lt;/b&gt;: polygon layer (the "Selected features only" option is honoured); otherwise a rectangular &lt;b&gt;Extent&lt;/b&gt;. One of the two is required: without an extent, the service would extract the whole product.&lt;br&gt;An outline with too much detail is simplified automatically to stay within the maximum size of a request; the log says what was sent.&lt;br&gt;&lt;br&gt;Only one job at a time per account: wait for a running extraction to finish.</translation>
-    </message>
-    <message>
-        <source>Produit (nom ou identifiant)</source>
-        <translation>Product (name or identifier)</translation>
-    </message>
-    <message utf8="true">
-        <source>Tables (séparées par des virgules ; vide = toutes)</source>
-        <translation>Tables (comma-separated; empty = all)</translation>
-    </message>
-    <message>
-        <source>Zone (polygones)</source>
-        <translation>Area (polygons)</translation>
-    </message>
-    <message>
-        <source>Emprise (si pas de zone)</source>
-        <translation>Extent (if no area)</translation>
-    </message>
-    <message>
-        <source>Format</source>
-        <translation>Format</translation>
-    </message>
-    <message>
-        <source>Toutes les tables dans un seul fichier (GPKG, PGDUMP)</source>
-        <translation>All tables in a single file (GPKG, PGDUMP)</translation>
-    </message>
-    <message utf8="true">
-        <source>Projection du résultat (vide = celle de la donnée)</source>
-        <translation>Output projection (empty = the data's own)</translation>
-    </message>
-    <message utf8="true">
-        <source>Dossier de résultat</source>
-        <translation>Output folder</translation>
-    </message>
-    <message utf8="true">
-        <source>Ajouter le résultat au projet</source>
-        <translation>Add the result to the project</translation>
-    </message>
-    <message>
-        <source>Identifiant du job</source>
-        <translation>Job identifier</translation>
-    </message>
-    <message utf8="true">
-        <source>La zone ne contient aucune entité (ou aucune n'est sélectionnée).</source>
-        <translation>The area has no feature (or none is selected).</translation>
-    </message>
-    <message utf8="true">
-        <source>{} entité(s)</source>
-        <translation>{} feature(s)</translation>
-    </message>
-    <message>
-        <source>rectangle</source>
-        <translation>rectangle</translation>
-    </message>
-    <message>
-        <source>Choisissez une zone ou une emprise : sans emprise, le service extrairait le produit entier.</source>
-        <translation>Choose an area or an extent: without an extent, the service would extract the whole product.</translation>
-    </message>
-    <message>
-        <source>Journal du traitement indisponible : {}</source>
-        <translation>Processing log unavailable: {}</translation>
-    </message>
-    <message>
-        <source>Journal du traitement :
-{}</source>
-        <translation>Processing log:
-{}</translation>
-    </message>
-    <message>
-        <source>Le service n'a fourni aucun journal pour ce job.</source>
-        <translation>The service did not provide any log for this job.</translation>
-    </message>
-    <message utf8="true">
-        <source>Pas de compte connecté : ouvrez la fenêtre du plugin et connectez-vous d'abord.</source>
-        <translation>No signed-in account: open the plugin window and sign in first.</translation>
-    </message>
-    <message utf8="true">
-        <source>« {} » ne désigne pas un seul produit. Précisez parmi :
-{}</source>
-        <translation>"{}" does not match a single product. Pick one of:
-{}</translation>
-    </message>
-    <message utf8="true">
-        <source>Produit « {} » introuvable : {}</source>
-        <translation>Product "{}" not found: {}</translation>
-    </message>
-    <message utf8="true">
-        <source>Ce processus ne décrit pas ses tables : utilisez la fenêtre du plugin.</source>
-        <translation>This process does not describe its tables: use the plugin window.</translation>
-    </message>
-    <message>
-        <source>Produit : {} ({})</source>
-        <translation>Product: {} ({})</translation>
-    </message>
-    <message>
-        <source>Table(s) inconnue(s) : {}</source>
-        <translation>Unknown table(s): {}</translation>
-    </message>
-    <message utf8="true">
-        <source>Aucune table à extraire.</source>
-        <translation>No table to extract.</translation>
-    </message>
-    <message utf8="true">
-        <source>Emprise ({}) envoyée : {}</source>
-        <translation>Extent ({}) sent: {}</translation>
-    </message>
-    <message utf8="true">
-        <source>Job lancé : {}</source>
-        <translation>Job started: {}</translation>
-    </message>
-    <message utf8="true">
-        <source>Job annulé.</source>
-        <translation>Job cancelled.</translation>
-    </message>
-    <message>
-        <source>Annulation du job impossible : {}</source>
-        <translation>Could not cancel the job: {}</translation>
-    </message>
-    <message utf8="true">
-        <source>Le job {} continue sur le serveur : « Importer les jobs du serveur » permet de le suivre.</source>
-        <translation>Job {} is still running on the server: "Import the jobs from the server" lets you follow it.</translation>
-    </message>
-    <message utf8="true">
-        <source>Extraction annulée.</source>
-        <translation>Extraction cancelled.</translation>
-    </message>
-    <message>
-        <source>Statut indisponible, nouvel essai : {}</source>
-        <translation>Status unavailable, retrying: {}</translation>
-    </message>
-    <message>
-        <source>Statut : {}</source>
-        <translation>Status: {}</translation>
-    </message>
-    <message utf8="true">
-        <source>L'extraction a échoué (statut : {}).</source>
-        <translation>The extraction failed (status: {}).</translation>
-    </message>
-    <message utf8="true">
-        <source>Résultat indisponible : {}</source>
-        <translation>Result unavailable: {}</translation>
-    </message>
-    <message utf8="true">
-        <source>Aucun fichier de résultat renvoyé par le service.</source>
-        <translation>The service returned no result file.</translation>
-    </message>
-    <message utf8="true">
-        <source>Téléchargé : {}</source>
-        <translation>Downloaded: {}</translation>
-    </message>
-    <message utf8="true">
-        <source>Couches vides retirées : {}</source>
-        <translation>Empty layers removed: {}</translation>
-    </message>
-</context>
-<context>
     <name>GpfExtraction</name>
     <message>
         <source>Commune</source>
@@ -602,6 +439,344 @@
     <message utf8="true">
         <source>Délai dépassé (10 min) en attente de la fin du téléchargement.</source>
         <translation>Timed out (10 min) waiting for the download to finish.</translation>
+    </message>
+    <message utf8="true">
+        <source>Emprise d'une commune, d'un département ou d'une région</source>
+        <translation>Boundary of a municipality, department or region</translation>
+    </message>
+    <message utf8="true">
+        <source>Cherche une entité administrative par son nom et en fait une couche de polygones, à brancher sur le paramètre « Zone » d'une extraction.&lt;br&gt;&lt;br&gt;Si plusieurs entités correspondent, le journal les liste : précisez le type ou le code INSEE. Aucun compte n'est nécessaire.</source>
+        <translation>Searches an administrative area by name and turns it into a polygon layer, to be plugged into the "Area" parameter of an extraction.&lt;br&gt;&lt;br&gt;If several areas match, the log lists them: give the type or the INSEE code. No account is needed.</translation>
+    </message>
+    <message>
+        <source>Nom</source>
+        <translation>Name</translation>
+    </message>
+    <message>
+        <source>Type</source>
+        <translation>Type</translation>
+    </message>
+    <message>
+        <source>Tous</source>
+        <translation>All</translation>
+    </message>
+    <message>
+        <source>Code INSEE (facultatif)</source>
+        <translation>INSEE code (optional)</translation>
+    </message>
+    <message>
+        <source>Emprise</source>
+        <translation>Boundary</translation>
+    </message>
+    <message utf8="true">
+        <source>Plusieurs entités correspondent, précisez le type ou le code INSEE :
+{}</source>
+        <translation>Several areas match, give the type or the INSEE code:
+{}</translation>
+    </message>
+    <message>
+        <source>Emprise retenue : {}</source>
+        <translation>Selected boundary: {}</translation>
+    </message>
+    <message utf8="true">
+        <source>Extraire depuis la Géoplateforme</source>
+        <translation>Extract from the Géoplateforme</translation>
+    </message>
+    <message utf8="true">
+        <source>Lance une extraction sur le service de la Géoplateforme (même compte que le plugin : connectez-vous d'abord depuis la fenêtre « Extraction Géoplateforme »), attend la fin du job, puis télécharge le résultat.&lt;br&gt;&lt;br&gt;&lt;b&gt;Produit&lt;/b&gt; : une partie de son nom tel que la fenêtre du plugin l'affiche (ex. BDTOPO_FRA), le millésime le plus récent étant retenu ; l'identifiant du processus est aussi accepté. Si le nom désigne plusieurs produits, le journal les liste.&lt;br&gt;&lt;b&gt;Tables&lt;/b&gt; : noms séparés par des virgules ; vide = toutes les tables géographiques.&lt;br&gt;&lt;b&gt;Zone&lt;/b&gt; : couche de polygones (l'option « Entités sélectionnées uniquement » est respectée) ; sinon &lt;b&gt;Emprise&lt;/b&gt; rectangulaire. L'une des deux est obligatoire : sans emprise, le service extrairait le produit entier. « Emprise d'une commune, d'un département ou d'une région » peut fournir la zone.&lt;br&gt;Un contour trop détaillé est simplifié automatiquement pour respecter la taille maximale d'une requête ; le journal indique ce qui a été envoyé.&lt;br&gt;&lt;b&gt;Paramètres avancés&lt;/b&gt; : colonnes, filtres, relation spatiale, nom de l'extraction et découpage en plusieurs lots.&lt;br&gt;&lt;br&gt;Un seul job à la fois par compte : attendez la fin d'une extraction en cours.</source>
+        <translation>Launches an extraction on the Géoplateforme service (same account as the plugin: sign in first from the "Géoplateforme Extraction" window), waits for the job to finish, then downloads the result.&lt;br&gt;&lt;br&gt;&lt;b&gt;Product&lt;/b&gt;: part of its name as shown in the plugin window (e.g. BDTOPO_FRA), the latest edition being chosen; the process identifier is also accepted. If the name matches several products, the log lists them.&lt;br&gt;&lt;b&gt;Tables&lt;/b&gt;: comma-separated names; empty = all geographic tables.&lt;br&gt;&lt;b&gt;Area&lt;/b&gt;: polygon layer (the "Selected features only" option is honoured); otherwise a rectangular &lt;b&gt;Extent&lt;/b&gt;. One of the two is required: without it, the service would extract the whole product. "Boundary of a municipality, department or region" can provide the area.&lt;br&gt;A too detailed outline is simplified automatically to fit the maximum request size; the log says what was sent.&lt;br&gt;&lt;b&gt;Advanced parameters&lt;/b&gt;: columns, filters, spatial relation, extraction name and split into several batches.&lt;br&gt;&lt;br&gt;Only one job at a time per account: wait for a running extraction to finish.</translation>
+    </message>
+    <message utf8="true">
+        <source>Dossier de résultat</source>
+        <translation>Output folder</translation>
+    </message>
+    <message utf8="true">
+        <source>Ajouter le résultat au projet</source>
+        <translation>Add the result to the project</translation>
+    </message>
+    <message utf8="true">
+        <source>Découper le résultat sur la zone</source>
+        <translation>Clip the result to the area</translation>
+    </message>
+    <message>
+        <source>Nom des fichiers</source>
+        <translation>File name</translation>
+    </message>
+    <message>
+        <source>Tables par lot (0 = un seul job)</source>
+        <translation>Tables per batch (0 = a single job)</translation>
+    </message>
+    <message>
+        <source>Un job est encore en cours, nouvel essai dans 15 s.</source>
+        <translation>A job is still running, new attempt in 15 s.</translation>
+    </message>
+    <message utf8="true">
+        <source>Extraction annulée.</source>
+        <translation>Extraction cancelled.</translation>
+    </message>
+    <message utf8="true">
+        <source>Job lancé : {}</source>
+        <translation>Job started: {}</translation>
+    </message>
+    <message utf8="true">
+        <source>Job annulé.</source>
+        <translation>Job cancelled.</translation>
+    </message>
+    <message>
+        <source>Annulation du job impossible : {}</source>
+        <translation>Could not cancel the job: {}</translation>
+    </message>
+    <message utf8="true">
+        <source>Le job {} continue sur le serveur : « Jobs en cours » permet de le suivre.</source>
+        <translation>Job {} keeps running on the server: "Running jobs" lets you follow it.</translation>
+    </message>
+    <message utf8="true">
+        <source>Récupérer le résultat d'un job</source>
+        <translation>Retrieve the result of a job</translation>
+    </message>
+    <message utf8="true">
+        <source>Télécharge le résultat d'un job d'extraction, en attendant sa fin s'il tourne encore (annuler arrête l'attente, pas le job).&lt;br&gt;&lt;br&gt;Pour un job lancé depuis ce poste, le dossier, le nom des fichiers et la zone de découpage laissés vides sont ceux choisis à son lancement.</source>
+        <translation>Downloads the result of an extraction job, waiting for it to finish if it is still running (cancelling stops the waiting, not the job).&lt;br&gt;&lt;br&gt;For a job launched from this computer, the folder, file name and clipping area left empty are those chosen when it was launched.</translation>
+    </message>
+    <message utf8="true">
+        <source>Découper le résultat sur cette zone</source>
+        <translation>Clip the result to this area</translation>
+    </message>
+    <message utf8="true">
+        <source>Sans zone : découper comme demandé au lancement</source>
+        <translation>Without an area: clip as requested at launch</translation>
+    </message>
+    <message>
+        <source>Nom du produit (pour les styles)</source>
+        <translation>Product name (for styles)</translation>
+    </message>
+    <message utf8="true">
+        <source>Nombre de tables demandées (pour le rapport)</source>
+        <translation>Number of requested tables (for the report)</translation>
+    </message>
+    <message utf8="true">
+        <source>Fichiers téléchargés</source>
+        <translation>Downloaded files</translation>
+    </message>
+    <message>
+        <source>Rapport</source>
+        <translation>Report</translation>
+    </message>
+    <message utf8="true">
+        <source>Résultat vide</source>
+        <translation>Empty result</translation>
+    </message>
+    <message>
+        <source>Job introuvable : {}</source>
+        <translation>Job not found: {}</translation>
+    </message>
+    <message utf8="true">
+        <source>Attente annulée : le job {} continue sur le serveur.</source>
+        <translation>Waiting cancelled: job {} keeps running on the server.</translation>
+    </message>
+    <message>
+        <source>Lancer une extraction</source>
+        <translation>Launch an extraction</translation>
+    </message>
+    <message utf8="true">
+        <source>Lance une extraction et rend la main sans attendre : « Récupérer le résultat d'un job » télécharge ensuite le résultat avec l'identifiant obtenu, et le job figure dans « Jobs en cours ».&lt;br&gt;&lt;br&gt;Mêmes paramètres que « Extraire depuis la Géoplateforme ».&lt;br&gt;Un seul job à la fois par compte.</source>
+        <translation>Launches an extraction and returns without waiting: "Retrieve the result of a job" then downloads the result with the identifier obtained, and the job appears in "Running jobs".&lt;br&gt;&lt;br&gt;Same parameters as "Extract from the Géoplateforme".&lt;br&gt;Only one job at a time per account.</translation>
+    </message>
+    <message utf8="true">
+        <source>Requête JSON complète (remplace les paramètres ci-dessus)</source>
+        <translation>Full JSON request (replaces the parameters above)</translation>
+    </message>
+    <message>
+        <source>Statut du job</source>
+        <translation>Job status</translation>
+    </message>
+    <message utf8="true">
+        <source>Le corps de requête JSON est invalide : {}</source>
+        <translation>The JSON request body is invalid: {}</translation>
+    </message>
+    <message utf8="true">
+        <source>Le traitement a échoué : voir le journal des messages.</source>
+        <translation>The algorithm failed: see the message log.</translation>
+    </message>
+    <message utf8="true">
+        <source>Pas de compte connecté : ouvrez la fenêtre du plugin et connectez-vous d'abord.</source>
+        <translation>No signed-in account: open the plugin window and sign in first.</translation>
+    </message>
+    <message utf8="true">
+        <source>La zone ne contient aucune entité (ou aucune n'est sélectionnée).</source>
+        <translation>The area has no feature (or none is selected).</translation>
+    </message>
+    <message>
+        <source>Produit (nom ou identifiant)</source>
+        <translation>Product (name or identifier)</translation>
+    </message>
+    <message utf8="true">
+        <source>Tables (séparées par des virgules ; vide = toutes)</source>
+        <translation>Tables (comma-separated; empty = all)</translation>
+    </message>
+    <message>
+        <source>Zone (polygones)</source>
+        <translation>Area (polygons)</translation>
+    </message>
+    <message>
+        <source>Emprise (si pas de zone)</source>
+        <translation>Extent (if no area)</translation>
+    </message>
+    <message>
+        <source>Format</source>
+        <translation>Format</translation>
+    </message>
+    <message>
+        <source>Toutes les tables dans un seul fichier (GPKG, PGDUMP)</source>
+        <translation>All tables in a single file (GPKG, PGDUMP)</translation>
+    </message>
+    <message utf8="true">
+        <source>Projection du résultat (vide = celle de la donnée)</source>
+        <translation>Output projection (empty = the data's own)</translation>
+    </message>
+    <message utf8="true">
+        <source>Colonnes à garder (une table par ligne : « table: colonne1, colonne2 »)</source>
+        <translation>Columns to keep (one table per line: "table: column1, column2")</translation>
+    </message>
+    <message utf8="true">
+        <source>Filtres (une table par ligne : « table: expression QGIS »)</source>
+        <translation>Filters (one table per line: "table: QGIS expression")</translation>
+    </message>
+    <message>
+        <source>Relation entre les objets et la zone</source>
+        <translation>Relation between features and area</translation>
+    </message>
+    <message utf8="true">
+        <source>Contour envoyé au service</source>
+        <translation>Outline sent to the service</translation>
+    </message>
+    <message>
+        <source>Automatique</source>
+        <translation>Automatic</translation>
+    </message>
+    <message utf8="true">
+        <source>Précis</source>
+        <translation>Precise</translation>
+    </message>
+    <message>
+        <source>Rectangles par polygone</source>
+        <translation>One rectangle per polygon</translation>
+    </message>
+    <message>
+        <source>Rectangle englobant</source>
+        <translation>Bounding rectangle</translation>
+    </message>
+    <message>
+        <source>Nom de l'extraction</source>
+        <translation>Extraction name</translation>
+    </message>
+    <message utf8="true">
+        <source>Ligne illisible (attendu « table: valeur ») : {}</source>
+        <translation>Unreadable line (expected "table: value"): {}</translation>
+    </message>
+    <message>
+        <source>Table(s) inconnue(s) : {}</source>
+        <translation>Unknown table(s): {}</translation>
+    </message>
+    <message utf8="true">
+        <source>« {} » ne désigne pas un seul produit. Précisez parmi :
+{}</source>
+        <translation>"{}" does not match a single product. Pick one of:
+{}</translation>
+    </message>
+    <message utf8="true">
+        <source>Produit « {} » introuvable : {}</source>
+        <translation>Product "{}" not found: {}</translation>
+    </message>
+    <message utf8="true">
+        <source>Ce processus ne décrit pas ses tables : utilisez la fenêtre du plugin.</source>
+        <translation>This process does not describe its tables: use the plugin window.</translation>
+    </message>
+    <message>
+        <source>Produit : {} ({})</source>
+        <translation>Product: {} ({})</translation>
+    </message>
+    <message utf8="true">
+        <source>Aucune table à extraire.</source>
+        <translation>No table to extract.</translation>
+    </message>
+    <message utf8="true">
+        <source>Colonne(s) inconnue(s) dans « {} » : {}</source>
+        <translation>Unknown column(s) in "{}": {}</translation>
+    </message>
+    <message utf8="true">
+        <source>Colonnes ou filtre pour une table non demandée : {}</source>
+        <translation>Columns or filter for a table that is not requested: {}</translation>
+    </message>
+    <message utf8="true">
+        <source>{} entité(s)</source>
+        <translation>{} feature(s)</translation>
+    </message>
+    <message>
+        <source>rectangle</source>
+        <translation>rectangle</translation>
+    </message>
+    <message>
+        <source>Choisissez une zone ou une emprise : sans emprise, le service extrairait le produit entier.</source>
+        <translation>Choose an area or an extent: without an extent, the service would extract the whole product.</translation>
+    </message>
+    <message utf8="true">
+        <source>Emprise ({}) envoyée : {}</source>
+        <translation>Extent ({}) sent: {}</translation>
+    </message>
+    <message>
+        <source>Filtre invalide : {}</source>
+        <translation>Invalid filter: {}</translation>
+    </message>
+    <message>
+        <source>Statut indisponible, nouvel essai : {}</source>
+        <translation>Status unavailable, retrying: {}</translation>
+    </message>
+    <message>
+        <source>Statut : {}</source>
+        <translation>Status: {}</translation>
+    </message>
+    <message>
+        <source>Journal du traitement indisponible : {}</source>
+        <translation>Processing log unavailable: {}</translation>
+    </message>
+    <message>
+        <source>Journal du traitement :
+{}</source>
+        <translation>Processing log:
+{}</translation>
+    </message>
+    <message>
+        <source>Le service n'a fourni aucun journal pour ce job.</source>
+        <translation>The service did not provide any log for this job.</translation>
+    </message>
+    <message utf8="true">
+        <source>L'extraction a échoué (statut : {}).</source>
+        <translation>The extraction failed (status: {}).</translation>
+    </message>
+    <message utf8="true">
+        <source>Résultat indisponible : {}</source>
+        <translation>Result unavailable: {}</translation>
+    </message>
+    <message utf8="true">
+        <source>Aucun fichier de résultat renvoyé par l'API (voir le résumé : {})</source>
+        <translation>The API returned no result file (see the summary: {})</translation>
+    </message>
+    <message utf8="true">
+        <source>Téléchargement vers {}...</source>
+        <translation>Downloading to {}...</translation>
+    </message>
+    <message utf8="true">
+        <source>Échec du téléchargement : {}</source>
+        <translation>Download failed: {}</translation>
+    </message>
+    <message utf8="true">
+        <source>Téléchargé : {}</source>
+        <translation>Downloaded: {}</translation>
+    </message>
+    <message>
+        <source>Rapport :</source>
+        <translation>Report:</translation>
     </message>
     <message utf8="true">
         <source>Log des résultats</source>
@@ -1003,16 +1178,8 @@ The parameter form will stay empty (use the advanced editing).</translation>
         <translation>finished, but the result could not be retrieved</translation>
     </message>
     <message utf8="true">
-        <source>Aucun fichier de résultat renvoyé par l'API (voir le résumé : {})</source>
-        <translation>The API returned no result file (see the summary: {})</translation>
-    </message>
-    <message utf8="true">
         <source>terminée, mais sans fichier de résultat</source>
         <translation>finished, but without a result file</translation>
-    </message>
-    <message utf8="true">
-        <source>Téléchargement vers {}...</source>
-        <translation>Downloading to {}...</translation>
     </message>
     <message utf8="true">
         <source>Échec du téléchargement : {}</source>
@@ -1021,10 +1188,6 @@ The parameter form will stay empty (use the advanced editing).</translation>
     <message utf8="true">
         <source>terminée, mais le téléchargement a échoué</source>
         <translation>finished, but the download failed</translation>
-    </message>
-    <message utf8="true">
-        <source>Téléchargé : {}</source>
-        <translation>Downloaded: {}</translation>
     </message>
     <message utf8="true">
         <source>terminée, résultat vide (voir le rapport)</source>
@@ -1045,10 +1208,6 @@ The parameter form will stay empty (use the advanced editing).</translation>
     <message>
         <source>Voir le suivi</source>
         <translation>Show progress</translation>
-    </message>
-    <message>
-        <source>Rapport :</source>
-        <translation>Report:</translation>
     </message>
     <message utf8="true">
         <source>Résultat vide</source>
@@ -1367,12 +1526,6 @@ Name of this extraction (optional):</translation>
         <translation>The service did not provide any log for this job.</translation>
     </message>
     <message utf8="true">
-        <source>Impossible de récupérer le résultat du job :
-{}</source>
-        <translation>Could not get the job result:
-{}</translation>
-    </message>
-    <message utf8="true">
         <source>Résultat indisponible</source>
         <translation>Result unavailable</translation>
     </message>
@@ -1384,6 +1537,12 @@ Name of this extraction (optional):</translation>
         <source>Échec du téléchargement :
 {}</source>
         <translation>Download failed:
+{}</translation>
+    </message>
+    <message utf8="true">
+        <source>Impossible de récupérer le résultat du job :
+{}</source>
+        <translation>Could not get the job result:
 {}</translation>
     </message>
     <message utf8="true">

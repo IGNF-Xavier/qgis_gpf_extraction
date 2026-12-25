@@ -22,6 +22,7 @@ from gpf_extraction.core.i18n import tr
 from gpf_extraction.core.exceptions import ApiRequestError
 from gpf_extraction.core.job_batch import BatchQueue
 from gpf_extraction.core.job_registry import JobRegistry, TrackedJob
+from gpf_extraction.processing.alg_submit import submit_job
 from gpf_extraction.toolbelt import PlgLogger
 
 #: Délai avant de réessayer quand le service répond « un job est déjà en cours » (HTTP 429).
@@ -58,7 +59,7 @@ def launch_next_batch(client, project, parent=None) -> bool:
     try:
         comment = options.get("comment", "")
         job_name = f"{comment} (lot {index}/{total})" if comment else ""
-        job = client.execute_named(state["process_id"], body, job_name)
+        job = submit_job(client, state["process_id"], body, job_name)
     except ApiRequestError as exc:
         if exc.status_code == 429:
             log(message=f"Lot {index}/{total} : un job est déjà en cours, nouvelle tentative dans 15 s")
