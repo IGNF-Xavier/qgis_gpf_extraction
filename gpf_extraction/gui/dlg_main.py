@@ -70,6 +70,7 @@ from gpf_extraction.core.extent_fit import FIT_AUTO, FIT_BBOX, FIT_ENVELOPES, FI
 from gpf_extraction.core.extraction_api_client import ExtractionApiClient
 from gpf_extraction.core.job_registry import JobRegistry, TrackedJob
 from gpf_extraction.core.stored_data import StoredDataClient
+from gpf_extraction.processing.alg_submit import submit_job
 from gpf_extraction.gui.dlg_api_error import ApiErrorDialog
 from gpf_extraction.gui.dlg_authentication import AuthenticationDialog
 from gpf_extraction.gui.dlg_job_monitor import JobMonitorDialog
@@ -1232,7 +1233,7 @@ class GpfExtractionDialog(QDialog):
         if job_name and remaining_bodies:
             job_name += f" (lot 1/{len(remaining_bodies) + 1})"
         try:
-            job = self.client.execute_named(self.selected_process.id, body, job_name)
+            job = submit_job(self.client, self.selected_process.id, body, job_name)
         except (ApiRequestError, ConnectionError) as exc:
             message = self.tr("Le lancement de l'extraction a échoué.")
             # Conseil selon le code HTTP, dont la piste « fusion » pour un HTTP 500 (constaté en

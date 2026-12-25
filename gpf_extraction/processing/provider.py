@@ -24,9 +24,13 @@ class GpfExtractionProvider(QgsProcessingProvider):
 
     def loadAlgorithms(self):
         """Loads all algorithms belonging to this provider."""
+        from gpf_extraction.processing.alg_admin import AdminBoundaryAlgorithm
         from gpf_extraction.processing.alg_extract import ExtractAlgorithm
+        from gpf_extraction.processing.alg_retrieve import RetrieveAlgorithm
+        from gpf_extraction.processing.alg_submit import SubmitAlgorithm
 
-        self.addAlgorithm(ExtractAlgorithm())
+        for algorithm in (ExtractAlgorithm, SubmitAlgorithm, RetrieveAlgorithm, AdminBoundaryAlgorithm):
+            self.addAlgorithm(algorithm())
 
     def id(self) -> str:
         """Unique provider id, used for identifying it. \

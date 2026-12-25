@@ -117,6 +117,14 @@ Unreleased
 - Authentication: a Bearer token pasted by hand (kept in memory, or in `sessionStorage` on request, never `localStorage`; sent only to `data.geopf.fr`). Verified against the real services: CORS is open on the extraction API, geocoding, WFS, WMTS and downloads, but the public `gpf-swagger` OAuth2 client refuses a redirect to another origin (HTTP 400) and has the device flow disabled — so automatic login needs a dedicated client registered on the Géoplateforme side. The Authorization Code + PKCE code is already in place, inactive until `OIDC.clientId` is set in `web/js/config.js` (the PKCE challenge is checked against the RFC 7636 test vector)
 - 27 unit tests (`node --test web/tests/`) run in CI before each deployment (`.github/workflows/web-pages.yml`), which publishes only the site files
 
+## 3.15.0 - 2026-12-25 [EXPERIMENTAL]
+
+- The window launches and retrieves extractions through Processing algorithms (launch, follow, batches, "Jobs en cours"): one code for the window, the toolbox and models
+- New algorithms: launch an extraction without waiting (`gpf_extraction:submit`), retrieve the result of a job (`gpf_extraction:retrieve`), boundary of a municipality, department or region (`gpf_extraction:adminboundary`)
+- A job launched by the extraction algorithm now appears in "Jobs en cours"
+- New parameters of the extraction algorithm: columns, filters written as QGIS expressions, spatial relation, outline sent, clipping, job name, file name and split into batches; the parameters of 3.14.0 are unchanged
+- A file name chosen at launch is now applied to the downloaded file even when the result is not added to the project (help page: web 0.13.0)
+
 ## 3.14.0 - 2026-12-25 [EXPERIMENTAL]
 
 - Works with QGIS 4: every request to the service failed before

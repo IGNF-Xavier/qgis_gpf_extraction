@@ -67,10 +67,15 @@ ouvre la page d'aide.
   on veut, et le **journal** d'un job en échec peut être lu et copié.
 - **Résumé** de l'extraction au-dessus du bouton OK (emprise, produit,
   tables, format, projection, dossier).
-- **Algorithme de traitement** « Extraire depuis la Géoplateforme » dans la
-  boîte à outils, pour les modèles, le traitement par lot ou la console
-  (`processing.run("gpf_extraction:extract", {...})`), avec le compte
-  connecté dans le plugin. Le produit se désigne par une partie de son nom
+- **Traitements** dans la boîte à outils, pour les modèles, le traitement par
+  lot ou la console, avec le compte connecté dans le plugin. La fenêtre lance
+  et récupère les extractions par ces mêmes traitements :
+  « Extraire depuis la Géoplateforme » (`gpf_extraction:extract`),
+  « Lancer une extraction » (`gpf_extraction:submit`), « Récupérer le résultat
+  d'un job » (`gpf_extraction:retrieve`) et « Emprise d'une commune, d'un
+  département ou d'une région » (`gpf_extraction:adminboundary`). Colonnes,
+  filtres, relation spatiale, découpage et lots sont disponibles en
+  paramètres. Le produit se désigne par une partie de son nom
   (ex. `BDTOPO_FRA`). Un [modèle prêt à l'emploi](https://ignf-xavier.github.io/qgis_gpf_extraction/aide.html#qgis-modele)
   (`.model3`) extrait autour d'une zone, avec un tampon en mètres.
 - **Application automatique de styles** trouvés dans le catalogue de

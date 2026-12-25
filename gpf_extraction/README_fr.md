@@ -108,11 +108,20 @@ L'interface est en français ; elle passe en anglais quand QGIS est réglé sur 
    Limitations connues : cette recherche de style peut prendre environ 35
    secondes la première fois dans une session QGIS.)*
 
-La même extraction existe dans la Boîte à outils de traitements (« Extraire
-depuis la Géoplateforme »), pour un modèle ou un traitement par lot, avec le
-compte connecté dans le plugin. Le produit se désigne par une partie de son nom
-(ex. `BDTOPO_FRA`, le millésime le plus récent est retenu). Un
-[modèle prêt à l'emploi](https://ignf-xavier.github.io/qgis_gpf_extraction/aide.html#qgis-modele) (`.model3`) extrait autour
+La fenêtre lance et récupère les extractions par des traitements, disponibles
+aussi dans la Boîte à outils, dans un modèle ou en traitement par lot, avec le
+compte connecté dans le plugin :
+
+| Traitement | Ce qu'il fait |
+|---|---|
+| `gpf_extraction:extract` | lance, attend, télécharge et charge |
+| `gpf_extraction:submit` | lance le job et rend la main aussitôt |
+| `gpf_extraction:retrieve` | attend si besoin, télécharge, découpe et charge le résultat d'un job |
+| `gpf_extraction:adminboundary` | couche de polygones d'une commune, d'un département ou d'une région, par son nom |
+
+Colonnes, filtres (expressions QGIS), relation spatiale, découpage et lots sont
+aussi des paramètres. Le produit se désigne par une partie de son nom (ex.
+`BDTOPO_FRA`, le millésime le plus récent est retenu). Un [modèle prêt à l'emploi](https://ignf-xavier.github.io/qgis_gpf_extraction/aide.html#qgis-modele) (`.model3`) extrait autour
 d'une zone, avec un tampon en mètres.
 
 ### Contour envoyé, prédicats et extraction découpée
