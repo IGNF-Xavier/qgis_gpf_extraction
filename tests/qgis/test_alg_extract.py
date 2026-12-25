@@ -346,6 +346,34 @@ class TestWindow(AlgorithmTest):
         self.assertEqual(len(QgsProject.instance().mapLayers()), 1)
 
 
+    def jobs_dialog_without_folder(self, chosen):
+        """« Jobs en cours » sur un job sans dossier (traitement, import) : ``chosen`` est la réponse."""
+        JobRegistry.add_job(
+            TrackedJob(job_id="j1", process_id="p", product_name="BD TOPO", output_dir="",
+                       last_known_status="successful", requested_tables=1)
+        )
+        dialog = dlg_jobs.JobsDialog(QgsProject.instance())
+        self.addCleanup(dialog.close)
+        client = dialog._client = FakeClient()
+        client.download_all_results = mock.Mock(wraps=client.download_all_results)
+        no = dlg_jobs.QMessageBox.StandardButton.No
+        with mock.patch.object(dialog, "_selected_job", return_value=JobRegistry.get_job("j1")), \
+                mock.patch.object(dlg_jobs.QMessageBox, "question", return_value=no), \
+                mock.patch.object(dlg_jobs.QFileDialog, "getExistingDirectory", return_value=chosen):
+            dialog._download_selected()
+        return client
+
+    def test_the_jobs_list_asks_where_to_save_a_job_without_folder(self):
+        self.jobs_dialog_without_folder(str(self.folder))
+        self.assertTrue((self.folder / "data.gpkg").exists())
+        self.assertEqual(JobRegistry.get_job("j1").downloaded_path, str(self.folder))
+
+    def test_giving_up_the_folder_downloads_nothing(self):
+        client = self.jobs_dialog_without_folder("")
+        client.download_all_results.assert_not_called()
+        self.assertFalse(JobRegistry.get_job("j1").downloaded_path)
+
+
 class TestExtract(AlgorithmTest):
     def parameters(self, **extra):
         return {"PROCESS_ID": "p", "EXTENT": EXTENT, "OUTPUT_FOLDER": str(self.folder), **extra}

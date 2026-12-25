@@ -22,8 +22,9 @@ qgisMinimumVersion=3.16
 qgisMaximumVersion=4.99
 
 # versioning
-version=3.15.0
+version=3.15.1
 changelog=
+    3.15.1 "Jobs en cours" asks where to save the result of a job that has no folder (launched by an algorithm or imported from the server)
     3.15.0 the window launches and retrieves extractions through Processing algorithms; new algorithms (launch, retrieve, administrative boundary); columns, filters, spatial relation, clipping and batches as parameters
     3.14.0 works with QGIS 4; Processing algorithm: product given by part of its name, runs in the background, errors reported inside models; ready-made model on the help page
     3.13.1 downloads and renamed GeoPackages no longer replace existing files; a refused cancellation keeps the job followed; contact through GitHub

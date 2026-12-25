@@ -1526,6 +1526,10 @@ Name of this extraction (optional):</translation>
         <translation>The service did not provide any log for this job.</translation>
     </message>
     <message utf8="true">
+        <source>Dossier où enregistrer le résultat</source>
+        <translation>Folder where to save the result</translation>
+    </message>
+    <message utf8="true">
         <source>Résultat indisponible</source>
         <translation>Result unavailable</translation>
     </message>
