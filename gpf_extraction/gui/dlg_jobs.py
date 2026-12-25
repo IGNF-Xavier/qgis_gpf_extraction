@@ -8,7 +8,6 @@ QGIS, cf. `core/job_registry.py`)."""
 from __future__ import annotations
 
 import os
-import tempfile
 from dataclasses import replace
 from datetime import datetime, timezone
 from pathlib import Path
@@ -19,6 +18,7 @@ from qgis.PyQt.QtGui import QDesktopServices
 from qgis.PyQt.QtWidgets import (
     QAbstractItemView,
     QDialog,
+    QFileDialog,
     QHBoxLayout,
     QHeaderView,
     QInputDialog,
@@ -438,6 +438,16 @@ class JobsDialog(QDialog):
         if job is None or client is None:
             return
 
+        # un job lancé par un traitement ou importé du serveur n'a pas de dossier :
+        # le demander plutôt que d'écrire dans le dossier temporaire, qui peut être vidé
+        folder = job.output_dir or QFileDialog.getExistingDirectory(
+            self,
+            self.tr("Dossier où enregistrer le résultat"),
+            PlgOptionsManager.get_plg_settings().last_output_dir,
+        )
+        if not folder:
+            return
+
         def log(message: str) -> None:
             self.log(message=message, log_level=Qgis.MessageLevel.NoLevel)
 
@@ -447,7 +457,7 @@ class JobsDialog(QDialog):
         )
         parameters = retrieve_parameters(
             job.job_id,
-            job.output_dir or tempfile.gettempdir(),
+            folder,
             False,  # la question est posée après le téléchargement
             source_name=job.product_name,
             requested_tables=job.requested_tables,

@@ -117,6 +117,10 @@ Unreleased
 - Authentication: a Bearer token pasted by hand (kept in memory, or in `sessionStorage` on request, never `localStorage`; sent only to `data.geopf.fr`). Verified against the real services: CORS is open on the extraction API, geocoding, WFS, WMTS and downloads, but the public `gpf-swagger` OAuth2 client refuses a redirect to another origin (HTTP 400) and has the device flow disabled — so automatic login needs a dedicated client registered on the Géoplateforme side. The Authorization Code + PKCE code is already in place, inactive until `OIDC.clientId` is set in `web/js/config.js` (the PKCE challenge is checked against the RFC 7636 test vector)
 - 27 unit tests (`node --test web/tests/`) run in CI before each deployment (`.github/workflows/web-pages.yml`), which publishes only the site files
 
+## 3.15.1 - 2026-12-25 [EXPERIMENTAL]
+
+- « Jobs en cours » asks where to save the result of a job that has no folder (launched by an algorithm or imported from the server), instead of writing it to the system temporary folder (help page: web 0.13.1)
+
 ## 3.15.0 - 2026-12-25 [EXPERIMENTAL]
 
 - The window launches and retrieves extractions through Processing algorithms (launch, follow, batches, "Jobs en cours"): one code for the window, the toolbox and models
