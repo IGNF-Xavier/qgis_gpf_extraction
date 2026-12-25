@@ -122,6 +122,7 @@ Unreleased
 - The window launches and retrieves extractions through Processing algorithms (launch, follow, batches, "Jobs en cours"): one code for the window, the toolbox and models
 - New algorithms: launch an extraction without waiting (`gpf_extraction:submit`), retrieve the result of a job (`gpf_extraction:retrieve`), boundary of a municipality, department or region (`gpf_extraction:adminboundary`)
 - A job launched by the extraction algorithm now appears in "Jobs en cours"
+- The server log of a successful job is shown one entry per line, like the log of a failed one
 - New parameters of the extraction algorithm: columns, filters written as QGIS expressions, spatial relation, outline sent, clipping, job name, file name and split into batches; the parameters of 3.14.0 are unchanged
 - A file name chosen at launch is now applied to the downloaded file even when the result is not added to the project (help page: web 0.13.0)
 

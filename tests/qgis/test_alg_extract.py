@@ -95,7 +95,7 @@ class FakeClient:
         return self.log
 
     def get_job_results(self, job_id):
-        return JobResult(extract_data_href="https://x/data")
+        return JobResult(extract_data_href="https://x/data", logs='["10:00 ouverture","10:01 fin"]')
 
     def download_all_results(self, href, dest):
         path = Path(dest) / "data.gpkg"
@@ -221,6 +221,7 @@ class TestRetrieve(AlgorithmTest):
         self.assertEqual(len(QgsProject.instance().mapLayers()), 1)
         self.assertEqual(JobRegistry.get_job("j1").downloaded_path, str(self.folder))
         self.assertIn("demandée", feedback.text())
+        self.assertIn("10:00 ouverture\n10:01 fin", feedback.text())
 
     def test_clip_chosen_at_launch_is_applied_without_loading(self):
         client = FakeClient()

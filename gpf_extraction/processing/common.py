@@ -43,6 +43,7 @@ from gpf_extraction.core.extent_fit import FIT_AUTO, FIT_BBOX, FIT_ENVELOPES, FI
 from gpf_extraction.core.extraction_api_client import ExtractionApiClient
 from gpf_extraction.core.gpkg_merge import build_generation_report, count_layers, remove_empty_layers
 from gpf_extraction.core.i18n import tr
+from gpf_extraction.core.job_log import one_entry_per_line, redact_secrets
 from gpf_extraction.core.job_registry import JobRegistry, TrackedJob
 from gpf_extraction.core.models import JobStatus
 from gpf_extraction.core.predicates import DEFAULT_PREDICATES
@@ -463,7 +464,7 @@ def retrieve(client, job_id: str, folder: str, requested_tables: int, feedback) 
             feedback.reportError(tr("Journal du traitement :\n{}").format(log))
         fail(feedback, tr("Résultat indisponible : {}").format(exc), StageError("results", str(exc), log))
     if result.logs:
-        feedback.pushInfo(result.logs)
+        feedback.pushInfo(redact_secrets(one_entry_per_line(result.logs)))
     if not result.extract_data_href:
         message = tr("Aucun fichier de résultat renvoyé par l'API (voir le résumé : {})").format(
             result.summary_href or "-"
