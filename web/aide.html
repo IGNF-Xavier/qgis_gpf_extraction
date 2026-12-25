@@ -59,6 +59,7 @@
                   <li class="fr-sidemenu__item"><a class="fr-sidemenu__link" href="#qgis-lancer">Lancer et suivre</a></li>
                   <li class="fr-sidemenu__item"><a class="fr-sidemenu__link" href="#qgis-resultat">Le résultat</a></li>
                   <li class="fr-sidemenu__item"><a class="fr-sidemenu__link" href="#qgis-traitement">Boîte à outils</a></li>
+                  <li class="fr-sidemenu__item"><a class="fr-sidemenu__link" href="#qgis-modele">Modèle prêt à l'emploi</a></li>
                 </ul>
               </li>
               <li class="fr-sidemenu__item"><a class="fr-sidemenu__link" href="#web">Interface web</a>
@@ -217,9 +218,43 @@
         </figure>
 
         <h3 class="fr-h5" id="qgis-traitement">8. La Boîte à outils</h3>
-        <p>Le même traitement existe dans la Boîte à outils (« Extraire depuis la Géoplateforme »), pour l'intégrer à un modèle ou l'exécuter en série. Connectez-vous d'abord depuis la fenêtre du plugin. Si le job échoue, son journal est écrit dans celui du traitement.</p>
+        <p>Le même traitement existe dans la Boîte à outils (« Extraire depuis la Géoplateforme »), pour l'intégrer à un modèle ou l'exécuter en série. Connectez-vous d'abord depuis la fenêtre du plugin. Le produit se désigne par une partie de son nom, par exemple <code>BDTOPO_FRA</code> (le millésime le plus récent est retenu), ou par son identifiant. Pendant l'attente, la fenêtre reste réactive et le bouton « Annuler » agit. Si le job échoue, son journal est écrit dans celui du traitement.</p>
         <figure class="shot">
-          <a href="aide/qgis-traitement.png"><img src="aide/qgis-traitement.png" width="1745" height="830" loading="lazy" alt="Traitement Extraire depuis la Géoplateforme : produit, tables, zone, emprise, format, projection et dossier de résultat"></a>
+          <a href="aide/qgis-traitement.png"><img src="aide/qgis-traitement.png" width="1200" height="700" loading="lazy" alt="Traitement Extraire depuis la Géoplateforme : produit, tables, zone, emprise, format, projection et dossier de résultat"></a>
+        </figure>
+
+        <h3 class="fr-h5" id="qgis-modele">9. Un modèle prêt à l'emploi</h3>
+        <p>Le modèle « Extraire autour d'une zone » part d'une couche de polygones, l'élargit au besoin d'un tampon en mètres, puis lance l'extraction. Il demande GPF Extraction 3.14.0 ou plus récent ; il a été essayé avec QGIS 3.40, 3.44 et 4.4.</p>
+        <p><a class="fr-link fr-icon-download-line fr-link--icon-left" href="aide/extraire_autour_d_une_zone.model3" download>Télécharger le modèle (fichier .model3, 27 Ko)</a></p>
+        <ol>
+          <li>Connectez-vous depuis la fenêtre du plugin.</li>
+          <li>Dans la Boîte à outils de traitements, ouvrez le menu « Modèles » (en haut), choisissez « Ajouter un modèle à la boîte à outils… » puis le fichier téléchargé. Le modèle apparaît sous « Modèles », groupe « GPF Extraction ».</li>
+          <li>Double-cliquez dessus, choisissez la zone et lancez « Exécuter ».</li>
+        </ol>
+        <figure class="shot">
+          <a href="aide/qgis-modele-formulaire.png"><img src="aide/qgis-modele-formulaire.png" width="1200" height="700" loading="lazy" alt="Formulaire du modèle : zone, tampon, produit, tables, projection du résultat et dossier de sortie, avec l'aide à droite"></a>
+        </figure>
+        <div class="fr-table fr-table--sm">
+          <div class="fr-table__wrapper"><div class="fr-table__container"><div class="fr-table__content">
+            <table>
+              <caption class="sr-only">Paramètres du modèle</caption>
+              <thead><tr><th scope="col">Paramètre</th><th scope="col">Ce qu'il faut mettre</th><th scope="col">Valeur proposée</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">Zone</th><td>Couche de polygones. « Entités sélectionnées uniquement » pour n'utiliser que la sélection.</td><td>aucune</td></tr>
+                <tr><th scope="row">Tampon</th><td>Marge autour de la zone, en mètres.</td><td>0</td></tr>
+                <tr><th scope="row">Produit</th><td>Une partie de son nom, ou son identifiant. Si le nom désigne plusieurs produits, le journal les liste.</td><td><code>BDTOPO_FRA</code></td></tr>
+                <tr><th scope="row">Tables</th><td>Noms séparés par des virgules ; vide pour toutes les tables géographiques.</td><td><code>batiment,troncon_de_route</code></td></tr>
+                <tr><th scope="row">Projection du résultat</th><td>Vide pour garder celle de la donnée.</td><td>vide</td></tr>
+                <tr><th scope="row">Ajouter au projet</th><td>Charge les couches téléchargées.</td><td>coché</td></tr>
+                <tr><th scope="row">Dossier de sortie</th><td>Où enregistrer les fichiers.</td><td>dossier temporaire</td></tr>
+                <tr><th scope="row">Projection métrique du tampon</th><td>Paramètre avancé. Outre-mer, choisissez la projection UTM locale.</td><td>Lambert-93 (EPSG:2154)</td></tr>
+              </tbody>
+            </table>
+          </div></div></div>
+        </div>
+        <p>Le schéma ci-dessous s'ouvre dans le modeleur de QGIS : vous pouvez l'enrichir, par exemple avec un traitement qui fabrique la zone.</p>
+        <figure class="shot">
+          <a href="aide/qgis-modele.png"><img src="aide/qgis-modele.png" width="1448" height="988" loading="lazy" alt="Schéma du modèle : la zone est passée en mètres, élargie du tampon, puis envoyée au traitement d'extraction qui écrit le dossier de sortie"></a>
         </figure>
       </section>
 
@@ -306,6 +341,7 @@
                 <tr><th scope="row">Erreur 429</th><td>Un job est déjà en cours : attendez sa fin.</td></tr>
                 <tr><th scope="row">Erreur 500 au lancement</th><td>La requête est peut-être trop lourde : revenez au contour « Automatique », demandez moins de tables, ou décochez la fusion en un seul fichier.</td></tr>
                 <tr><th scope="row">Erreur 500 en annulant</th><td>Le traitement a déjà commencé sur le serveur : le job ira à son terme. La page web et le plugin affichent l'erreur et continuent de le suivre ; le compte reste occupé jusqu'à la fin du traitement. Dans le plugin, les lots suivants d'une extraction découpée sont abandonnés.</td></tr>
+                <tr><th scope="row">« … ne désigne pas un seul produit » (Boîte à outils, modèle)</th><td>Précisez le nom : la liste des produits correspondants est affichée avec le message.</td></tr>
                 <tr><th scope="row">Job « en erreur »</th><td>Lisez et copiez le journal du traitement. Page web : « Voir le journal » sur le job. Plugin : il s'affiche dans la fenêtre de suivi (« Copier le journal ») ; plus tard, « Journal... » dans la fenêtre des jobs. Boîte à outils : il est écrit dans le journal du traitement.</td></tr>
                 <tr><th scope="row">Job « en cours » depuis très longtemps</th><td>Le service ne le met pas toujours en échec : essayez de l'annuler, puis relancez.</td></tr>
                 <tr><th scope="row">Objets dessinés en gris</th><td>Le style du catalogue ne prévoit pas leur valeur : ils sont rangés dans « Autres objets », en bas de la légende de la couche.</td></tr>

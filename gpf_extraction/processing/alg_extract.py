@@ -6,8 +6,9 @@ Même requête que le dialogue principal (emprise obligatoire, filtre dans le SR
 contour ajusté au budget de la requête, colonnes complètes) mais utilisable dans un modèle, en lot
 ou depuis la console Python : `processing.run("gpf_extraction:extract", {...})`.
 
-Exécuté dans le fil principal (`FlagNoThreading`) : le client réseau du plugin attend ses réponses
-dans une boucle d'événements Qt, ce qui se bloque depuis un fil secondaire.
+S'exécute en arrière-plan : QGIS ne se fige pas pendant l'attente du job, et un modèle transmet les
+erreurs telles quelles. Le client réseau a une instance par fil ; seul l'ajout des couches au projet
+se fait dans le fil principal (`postProcessAlgorithm`).
 """
 
 from __future__ import annotations
@@ -39,6 +40,7 @@ from gpf_extraction.core.extent_fit import FIT_AUTO, FIT_PRECISE
 from gpf_extraction.core.extraction_api_client import ExtractionApiClient
 from gpf_extraction.core.gpkg_merge import remove_empty_layers
 from gpf_extraction.core.predicates import DEFAULT_PREDICATES
+from gpf_extraction.core.products import resolve_product
 from gpf_extraction.core.relations import (
     build_relations,
     compute_fit,
@@ -94,8 +96,9 @@ class ExtractAlgorithm(QgsProcessingAlgorithm):
             "Lance une extraction sur le service de la Géoplateforme (même compte que le plugin : "
             "connectez-vous d'abord depuis la fenêtre « Extraction Géoplateforme »), attend la fin "
             "du job, puis télécharge le résultat.<br><br>"
-            "<b>Produit</b> : identifiant du processus d'extraction, affiché dans la fenêtre du plugin "
-            "(ex. celui de la BD TOPO®).<br>"
+            "<b>Produit</b> : une partie de son nom tel que la fenêtre du plugin l'affiche (ex. "
+            "BDTOPO_FRA), le millésime le plus récent étant retenu ; l'identifiant du processus est aussi "
+            "accepté. Si le nom désigne plusieurs produits, le journal les liste.<br>"
             "<b>Tables</b> : noms séparés par des virgules ; vide = toutes les tables géographiques.<br>"
             "<b>Zone</b> : couche de polygones (l'option « Entités sélectionnées uniquement » est "
             "respectée) ; sinon <b>Emprise</b> rectangulaire. L'une des deux est obligatoire : sans "
@@ -111,16 +114,8 @@ class ExtractAlgorithm(QgsProcessingAlgorithm):
     def groupId(self) -> str:
         return ""
 
-    def flags(self):
-        no_threading = getattr(QgsProcessingAlgorithm, "FlagNoThreading", None)
-        if no_threading is None:  # QGIS récents : énumération Qgis.ProcessingAlgorithmFlag
-            from qgis.core import Qgis
-
-            no_threading = Qgis.ProcessingAlgorithmFlag.NoThreading
-        return super().flags() | no_threading
-
     def initAlgorithm(self, config=None):
-        self.addParameter(QgsProcessingParameterString(self.PROCESS_ID, self.tr("Produit (identifiant du processus)")))
+        self.addParameter(QgsProcessingParameterString(self.PROCESS_ID, self.tr("Produit (nom ou identifiant)")))
         self.addParameter(
             QgsProcessingParameterString(self.TABLES, self.tr("Tables (séparées par des virgules ; vide = toutes)"), optional=True)
         )
@@ -183,6 +178,7 @@ class ExtractAlgorithm(QgsProcessingAlgorithm):
             feedback.pushInfo(self.tr("Le service n'a fourni aucun journal pour ce job."))
 
     def processAlgorithm(self, parameters, context, feedback):
+        self._to_load = None
         settings = PlgOptionsManager.get_plg_settings()
         auth_id = PlgOptionsManager.connected_auth_id()
         if not auth_id:
@@ -190,12 +186,19 @@ class ExtractAlgorithm(QgsProcessingAlgorithm):
                 self.tr("Pas de compte connecté : ouvrez la fenêtre du plugin et connectez-vous d'abord.")
             )
         client = ExtractionApiClient(authcfg=auth_id, api_base=settings.api_base)
-        process_id = self.parameterAsString(parameters, self.PROCESS_ID, context).strip()
+        query = self.parameterAsString(parameters, self.PROCESS_ID, context).strip()
 
         try:
+            product, candidates = resolve_product(client.list_processes(), query)
+            if product is None:
+                listed = "\n".join(f"- {p.title} ({p.id})" for p in candidates)
+                raise QgsProcessingException(
+                    self.tr("« {} » ne désigne pas un seul produit. Précisez parmi :\n{}").format(query, listed)
+                )
+            process_id = product.id
             process = client.get_process(process_id)
         except ApiRequestError as exc:
-            raise QgsProcessingException(self.tr("Produit « {} » introuvable : {}").format(process_id, exc)) from exc
+            raise QgsProcessingException(self.tr("Produit « {} » introuvable : {}").format(query, exc)) from exc
         if not process.described_by_url:
             raise QgsProcessingException(self.tr("Ce processus ne décrit pas ses tables : utilisez la fenêtre du plugin."))
         stored = StoredDataClient(authcfg=auth_id).get(process.described_by_url)
@@ -293,8 +296,16 @@ class ExtractAlgorithm(QgsProcessingAlgorithm):
             feedback.pushInfo(self.tr("Couches vides retirées : {}").format(", ".join(removed)))
 
         if self.parameterAsBool(parameters, self.LOAD_RESULTS, context):
-            from gpf_extraction.gui.job_result_loader import load_results
-
-            load_results(paths, context.project() or QgsProject.instance(), stored.name or process.title, log=feedback.pushInfo)
+            self._to_load = (paths, stored.name or process.title)
 
         return {self.OUTPUT_FOLDER: str(dest), self.JOB_ID: job.job_id}
+
+    def postProcessAlgorithm(self, context, feedback):
+        """Ajoute les fichiers téléchargés au projet : QGIS appelle cette étape dans le fil principal."""
+        if getattr(self, "_to_load", None):
+            from gpf_extraction.gui.job_result_loader import load_results
+
+            paths, source = self._to_load
+            self._to_load = None
+            load_results(paths, context.project() or QgsProject.instance(), source, log=feedback.pushInfo)
+        return {}

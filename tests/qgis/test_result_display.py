@@ -16,6 +16,7 @@ import tempfile
 from pathlib import Path
 
 from qgis.core import (
+    Qgis,
     QgsApplication,
     QgsCoordinateTransformContext,
     QgsFeature,
@@ -116,10 +117,14 @@ class TestStyleVisibility(unittest.TestCase):
         self.assertIsInstance(layer.renderer(), QgsRuleBasedRenderer)
         kinds = {}
         for child in layer.renderer().rootRule().children():
+            self.assertIsNotNone(child.symbol(), child.filterExpression())  # sinon rien n'est dessiné
             symbol_layer = child.symbol().symbolLayer(0)
             path = symbol_layer.path() if symbol_layer.layerType() == "RasterMarker" else ""
             kinds[child.filterExpression()] = (symbol_layer.layerType(), path[:7])
-        self.assertEqual(kinds["nature = 'Phare'"], ("RasterMarker", "base64:"))
+        if Qgis.QGIS_VERSION_INT == 34004:  # cette version ne lit aucune image d'un SLD
+            self.assertEqual(kinds["nature = 'Phare'"][0], "SimpleMarker")
+        else:
+            self.assertEqual(kinds["nature = 'Phare'"], ("RasterMarker", "base64:"))
         self.assertEqual(kinds["nature = 'Moulin'"][0], "SimpleMarker")
         self.assertEqual(kinds["ELSE"][0], "SimpleMarker")
 

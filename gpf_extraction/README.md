@@ -99,7 +99,9 @@ buttons and messages quoted below are the French ones.
 
 The same extraction exists in the Processing toolbox ("Extraire depuis la
 Géoplateforme"), for models and batch runs, with the account signed in from
-the plugin.
+the plugin. The product is given by part of its name (e.g. `BDTOPO_FRA`, the
+most recent edition is picked). A [ready-made model](https://ignf-xavier.github.io/qgis_gpf_extraction/aide.html#qgis-modele)
+(`.model3`, help in French) extracts around a zone, with a buffer in metres.
 
 ### Extent sent, predicates and split extractions
 

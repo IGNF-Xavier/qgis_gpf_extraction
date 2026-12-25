@@ -110,7 +110,10 @@ L'interface est en français ; elle passe en anglais quand QGIS est réglé sur 
 
 La même extraction existe dans la Boîte à outils de traitements (« Extraire
 depuis la Géoplateforme »), pour un modèle ou un traitement par lot, avec le
-compte connecté dans le plugin.
+compte connecté dans le plugin. Le produit se désigne par une partie de son nom
+(ex. `BDTOPO_FRA`, le millésime le plus récent est retenu). Un
+[modèle prêt à l'emploi](https://ignf-xavier.github.io/qgis_gpf_extraction/aide.html#qgis-modele) (`.model3`) extrait autour
+d'une zone, avec un tampon en mètres.
 
 ### Contour envoyé, prédicats et extraction découpée
 

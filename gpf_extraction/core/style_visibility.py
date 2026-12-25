@@ -43,6 +43,7 @@ def ensure_all_features_visible(layer: QgsVectorLayer, sld_dir: Path) -> None:
         for rule in root.descendants():
             if rule.symbol() is not None:
                 _repair_images(rule.symbol(), sld_dir)
+        _fill_empty_rules(layer, root)
         _add_fallback_rule(layer, root)
     elif isinstance(renderer, QgsSingleSymbolRenderer):
         _repair_images(renderer.symbol(), sld_dir)
@@ -66,6 +67,30 @@ def _open_scale_ranges(rules: list) -> None:
                 rule.setMinimumScale(0)
             if rule.maximumScale() == nearest:
                 rule.setMaximumScale(0)
+
+
+def _fill_empty_rules(layer: QgsVectorLayer, root) -> None:
+    """Donne un symbole aux règles qui n'en ont pas : QGIS 3.40.4 ne lit aucune image d'un style
+    SLD et laisse la règle vide, donc les objets non dessinés."""
+    def key(rule) -> tuple:  # les variantes d'échelle d'un même filtre sont distinctes
+        return rule.filterExpression(), rule.minimumScale(), rule.maximumScale()
+
+    rules = [rule for rule in root.descendants() if not rule.children()]
+    drawn = {key(rule) for rule in rules if rule.symbol() is not None}
+    for rule in rules:
+        if rule.symbol() is None and key(rule) not in drawn:
+            is_point = layer.geometryType() == QgsWkbTypes.GeometryType.PointGeometry
+            rule.setSymbol(QgsMarkerSymbol([_dot()]) if is_point else _neutral_symbol(layer))
+            drawn.add(key(rule))
+
+
+def _dot() -> QgsSimpleMarkerSymbolLayer:
+    """Point qui remplace une image absente ou illisible."""
+    dot = QgsSimpleMarkerSymbolLayer()
+    dot.setSize(2.4)
+    dot.setColor(QColor(85, 85, 85))
+    dot.setStrokeColor(QColor(255, 255, 255))
+    return dot
 
 
 def _add_fallback_rule(layer: QgsVectorLayer, root) -> None:
@@ -121,8 +146,4 @@ def _repair_images(symbol: QgsSymbol, sld_dir: Path) -> None:
         if image is not None:
             symbol_layer.setPath("base64:" + base64.b64encode(image.read_bytes()).decode("ascii"))
         else:
-            dot = QgsSimpleMarkerSymbolLayer()
-            dot.setSize(2.4)
-            dot.setColor(QColor(85, 85, 85))
-            dot.setStrokeColor(QColor(255, 255, 255))
-            symbol.changeSymbolLayer(index, dot)
+            symbol.changeSymbolLayer(index, _dot())
